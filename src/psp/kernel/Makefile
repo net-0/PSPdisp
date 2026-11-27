@@ -1,6 +1,6 @@
 # This file uses the KERNEL_* prefix, as it's included by the Makefile of the PSP app (../Makefile), which gives it PSP_BIN_DIR, PSP_GAME_DIR and the flags of the kernel modules
 #
-# The kernel module of the app (kernel.prx), for what it can only do in kernel mode (e.g. the brightness of the screen, the LED of the WLAN), loaded by the app from its folder
+# The kernel module of the app (kernel.prx), for what it can only do in kernel mode (e.g. the brightness of the screen, the model of the PSP), loaded by the app from its folder
 
 # The folder of this file, absolute (and not ending with /), as the paths in an included Makefile are relative to where make runs
 KERNEL_SRC_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))

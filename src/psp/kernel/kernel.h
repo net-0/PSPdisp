@@ -17,7 +17,6 @@
 #include <pspdisplay_kernel.h>
 #include <pspctrl.h>
 
-void kernelSetWlanLedState(int enabled);
 void kernelDisplaySetBrightness(int level);
 int kernelDisplayGetBrightness();
 int kernelCtrlReadBufferPositive(SceCtrlData *pad_data, int count);

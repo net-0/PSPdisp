@@ -64,7 +64,7 @@ PSP_APP_CPPFLAGS := $(PSP_CPPFLAGS) -D_PSP_FW_VERSION=371 -DPSPDISP_VERSION='"$(
 PSP_APP_LDFLAGS  := $(PSP_LDFLAGS) -specs=$(PSPSDK)/lib/prxspecs
 # The libraries
 PSP_APP_LDLIBS   := -lpspaudio -lpng -lz -lintrafont -lpspusb -lpspgum -lpspgu -lm -lpsppower -lpspjpeg -lpsputility -lpspkubridge -lpsprtc -ljpeg \
-	-lpspdisplay -lpspge -lpspctrl -lpspnet -lpspnet_apctl
+	-lpspdisplay -lpspge -lpspctrl
 
 ALL += $(PSP_GAME_DIR)/EBOOT.PBP
 

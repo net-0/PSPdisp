@@ -2,8 +2,7 @@
 
 #include "pspstub.s"
 
-	STUB_START "kernel",0x40090000,0x00050005
-	STUB_FUNC  0x8CB4795E,kernelSetWlanLedState
+	STUB_START "kernel",0x40090000,0x00040005
 	STUB_FUNC  0x46EAFFAA,kernelDisplaySetBrightness
 	STUB_FUNC  0xF9B7254E,kernelDisplayGetBrightness
 	STUB_FUNC  0xD49E896E,kernelCtrlReadBufferPositive

@@ -36,12 +36,7 @@ typedef struct {
 	int64_t pid; // Process ID of the daemon
 	bool enabled; // If the daemon serves the PSPs (`[General] Enabled`)
 	bool usb; // If the USB mode works (the PSPs plugged are served)
-	bool wlan; // If the WLAN mode works (the WLAN server listens)
-	uint32_t wlan_port; // TCP port of the WLAN server
-	char wlan_error[256]; // Why the WLAN server doesn't listen (`""` if it does, or isn't enabled)
 	bool connected; // If a PSP is served
-	bool connected_wlan; // If the PSP served is connected over WLAN
-	char connected_via[64]; // How the PSP served is connected (e.g. `USB` or `WLAN (192.168.1.20)`)
 	int64_t connected_since; // When the PSP served connected, in seconds since 1970 (UTC)
 	uint32_t frames_per_second; // Frames sent to the PSP during the last second
 	uint64_t bytes_per_second; // Bytes sent to the PSP during the last second
@@ -80,12 +75,7 @@ GBytes *pspdisp_status_message_new(const PSPdispStatus *status) {
 	g_key_file_set_int64(file, "Status", "PID", status->pid);
 	g_key_file_set_boolean(file, "Status", "Enabled", status->enabled);
 	g_key_file_set_boolean(file, "Status", "USB", status->usb);
-	g_key_file_set_boolean(file, "Status", "WLAN", status->wlan);
-	g_key_file_set_integer(file, "Status", "WLANPort", status->wlan_port);
-	g_key_file_set_string(file, "Status", "WLANError", status->wlan_error);
 	g_key_file_set_boolean(file, "Status", "Connected", status->connected);
-	g_key_file_set_boolean(file, "Status", "ConnectedWLAN", status->connected_wlan);
-	g_key_file_set_string(file, "Status", "ConnectedVia", status->connected_via);
 	g_key_file_set_int64(file, "Status", "ConnectedSince", status->connected_since);
 	g_key_file_set_integer(file, "Status", "FramesPerSecond", status->frames_per_second);
 	g_key_file_set_uint64(file, "Status", "BytesPerSecond", status->bytes_per_second);
@@ -121,12 +111,7 @@ bool pspdisp_status_message_read(PSPdispStatus *status, const char *text, gsize 
 		status->pid = g_key_file_get_int64(file, "Status", "PID", NULL);
 		status->enabled = g_key_file_get_boolean(file, "Status", "Enabled", NULL);
 		status->usb = g_key_file_get_boolean(file, "Status", "USB", NULL);
-		status->wlan = g_key_file_get_boolean(file, "Status", "WLAN", NULL);
-		status->wlan_port = g_key_file_get_integer(file, "Status", "WLANPort", NULL);
-		pspdisp_settings_read_string(file, "Status", "WLANError", status->wlan_error, sizeof(status->wlan_error));
 		status->connected = g_key_file_get_boolean(file, "Status", "Connected", NULL);
-		status->connected_wlan = g_key_file_get_boolean(file, "Status", "ConnectedWLAN", NULL);
-		pspdisp_settings_read_string(file, "Status", "ConnectedVia", status->connected_via, sizeof(status->connected_via));
 		status->connected_since = g_key_file_get_int64(file, "Status", "ConnectedSince", NULL);
 		status->frames_per_second = g_key_file_get_integer(file, "Status", "FramesPerSecond", NULL);
 		status->bytes_per_second = g_key_file_get_uint64(file, "Status", "BytesPerSecond", NULL);

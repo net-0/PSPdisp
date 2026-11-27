@@ -23,7 +23,6 @@
 #include "graphic.h"
 #include "menu.h"
 #include "usb.h"
-#include "wlan.h"
 #include "compress.h"
 #include "msgdlg.h"
 #include "kernel/kernel.h"
@@ -40,7 +39,6 @@
 #include "power.c"
 #include "usb.c"
 #include "utils.c"
-#include "wlan.c"
 
 
 
@@ -152,9 +150,9 @@ SceUID setupCallbacks(void)
   Prepare, enter and shut down the com funcions.
   ---------------------------------------------------
 */
-int enterComLoop(int mode)
+int enterComLoop()
 {
-  g_comMode = mode;
+  g_comMode = COM_MODE_USB;
 
   // Start the menu thread
   sceKernelStartThread(l_menuThreadId, 0, NULL);
@@ -168,17 +166,8 @@ int enterComLoop(int mode)
   // Switch to the configured clock speed
   powerSetClockSpeedByCurrentMode();
 
-  // ** Enter the requested mode
-  if (g_comMode == COM_MODE_USB)
-  {
-    // USB mode
-    usbEnterLoop();
-  }
-  else
-  {
-    // WLAN mode
-    netStartWlanConnection();
-  }
+  // ** Enter the USB mode
+  usbEnterLoop();
 
   g_comMode = COM_MODE_NONE;
 
@@ -237,7 +226,7 @@ void menuThread(SceSize args, void *argp)
           i++;
           sceKernelDelayThread(100 * 1000);
           // Probably the usb cable is still plugged in and blocking, just kill the usb connection
-          if ((g_comMode == COM_MODE_USB) && (i == 20))
+          if (i == 20)
           {
             usbDeactivate();
           }
@@ -313,7 +302,7 @@ int main(int argc, char *argv[])
   l_menuThreadId = sceKernelCreateThread("menuThread", (SceKernelThreadEntry)menuThread, 0x18, 0x10000, PSP_THREAD_ATTR_USER, 0);
 
   // Set misc variables
-  g_msgActive = g_oskActive = g_netDialogActive = false;
+  g_msgActive = g_oskActive = false;
   g_comMode = COM_MODE_NONE;
 
   // Enter main loop
@@ -321,7 +310,7 @@ int main(int argc, char *argv[])
   bool mainLoopRunning = true;
 
   // Show autostart screen if necessary
-  if (configAutoMode != 0)
+  if (configAutoStart)
     mainState = menuDrawAutostartScreen();
 
   while (mainLoopRunning)
@@ -332,10 +321,7 @@ int main(int argc, char *argv[])
         mainState = menuLoop(MENU_MAIN);
         break;
       case MAIN_STATE_USB:
-        mainState = enterComLoop(COM_MODE_USB);
-        break;
-      case MAIN_STATE_WLAN:
-        mainState = enterComLoop(COM_MODE_WLAN);
+        mainState = enterComLoop();
         break;
       case MENU_QUIT:
         mainLoopRunning = false;

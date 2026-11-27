@@ -82,8 +82,6 @@ bool powerSetClockSpeedByCurrentMode()
   {
     case COM_MODE_USB:
       return powerSetClockSpeed(configUsbClockSpeed);
-    case COM_MODE_WLAN:
-      return powerSetClockSpeed(configWlanClockSpeed);
     case COM_MODE_NONE:
     default:    
       return powerSetClockSpeed(0);

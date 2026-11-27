@@ -8,7 +8,6 @@
 
 /*
  * The session with a connected PSP, over the old protocol (see `shared.h`): for each frame, the daemon sends a frame header and its data, and the PSP answers with its controls and its settings.
- * Over USB the PSP sends its settings in every response, over WLAN only when they changed (see `PSPdispDaemonLink.com_settings_always`).
  *
  * With sound, every frame carries a chunk of audio, because the PSP app resets its sound when a frame comes without one, so the audio chunks give the pace of the frames.
  * Without sound, the frames go as fast as the PSP takes them (it waits for its vertical blank between two frames), then the update interval of the settings.
@@ -40,14 +39,12 @@
 static_assert(PSPDISP_DAEMON_IMAGE_UNCOMPRESSED_SIZE + PSPDISP_COM_AUDIO_CHUNK_2688_SIZE + sizeof(PSPdispComSettings) + PSPDISP_COM_NAME_SIZE * (PSPDISP_COM_MAX_DISPLAY_DEVICES + PSPDISP_COM_MAX_CONTROLS + PSPDISP_COM_MAX_PRESETS) <= PSPDISP_COM_MAX_FRAME_DATA_SIZE, "The biggest frame data must fit the PSP receive buffer");
 
 /**
- * @brief Link to the PSP, the transport of the session (USB or WLAN).
+ * @brief Link to the PSP, the transport of the session.
  */
 typedef struct {
 	bool (*write) (void *data, const void *buffer, uint32_t size); // Send the whole buffer, `false` on failure
 	bool (*read) (void *data, void *buffer, uint32_t size, uint32_t timeout); // Receive exactly `size` bytes within `timeout` milliseconds, `false` on failure
 	void *data; // The transport, given to `write` and `read`
-	bool com_settings_always; // If the PSP sends its settings in every response (USB), otherwise only when they changed (WLAN)
-	bool wlan; // If it's WLAN, which has its own sample rate (as it carries less than USB)
 } PSPdispDaemonLink;
 
 /**
@@ -121,23 +118,12 @@ uint32_t pspdisp_daemon_session_chunk_size(PSPdispComSampleRate sample_rate, uin
 }
 
 /**
- * @brief Get the sample rate setting of the link: the one of USB or of WLAN.
- *
- * @param session The session, for its link.
- * @param streaming_settings The streaming settings.
- * @return The sample rate setting.
- */
-PSPdispComSampleRate pspdisp_daemon_session_sample_rate(PSPdispDaemonSession *session, const PSPdispSettingsStreaming *streaming_settings) {
-	return session->link->wlan ? streaming_settings->sample_rate_wlan : streaming_settings->sample_rate_usb;
-}
-
-/**
  * @brief Start or stop the sound capture as the settings ask.
  *
  * @param session The session.
  */
 void pspdisp_daemon_session_update_sound(PSPdispDaemonSession *session) {
-	PSPdispComSampleRate sample_rate = pspdisp_daemon_session_sample_rate(session, &session->streaming_settings);
+	PSPdispComSampleRate sample_rate = session->streaming_settings.sample_rate_usb;
 	uint32_t chunk_size = pspdisp_daemon_session_chunk_size(sample_rate, NULL);
 
 	session->capturing = session->sound_handler(session->streaming_settings.sound, pspdisp_settings_sample_rate_hz(sample_rate), chunk_size, session->sound_data);
@@ -159,7 +145,7 @@ void pspdisp_daemon_session_build_com_settings(PSPdispDaemonSession *session) {
 		.screen_no_compression = streaming_settings->uncompressed,
 		.update_interval = streaming_settings->update_interval,
 		.sound_enabled = streaming_settings->sound,
-		.sound_sample_rate = pspdisp_daemon_session_sample_rate(session, streaming_settings),
+		.sound_sample_rate = streaming_settings->sample_rate_usb,
 		.control_index = control_index >= 0 ? control_index : 1, // A control file that's gone is none
 		.control_count = PSPDISP_DAEMON_SNAPSHOT_FIXED_CONTROLS + session->snapshot->controls->len,
 		.display_device_index = 0,
@@ -180,7 +166,7 @@ void pspdisp_daemon_session_build_com_settings(PSPdispDaemonSession *session) {
  * @param save If they're saved (when they come from the PSP), so the desktop app shows them.
  */
 void pspdisp_daemon_session_set_streaming_settings(PSPdispDaemonSession *session, const PSPdispSettingsStreaming *streaming_settings, bool save) {
-	bool sound_changed = streaming_settings->sound != session->streaming_settings.sound || pspdisp_daemon_session_sample_rate(session, streaming_settings) != pspdisp_daemon_session_sample_rate(session, &session->streaming_settings);
+	bool sound_changed = streaming_settings->sound != session->streaming_settings.sound || streaming_settings->sample_rate_usb != session->streaming_settings.sample_rate_usb;
 	PSPdispSettingsStreaming before = session->streaming_settings;
 
 	session->streaming_settings = *streaming_settings;
@@ -191,7 +177,7 @@ void pspdisp_daemon_session_set_streaming_settings(PSPdispDaemonSession *session
 	const PSPdispSettings *settings = &session->snapshot->settings;
 	g_message("Settings: quality %u%s, image %s, sound %s at %u Hz, update interval %u ms, control \"%s\"",
 	          settings->jpeg_quality[streaming_settings->quality], streaming_settings->uncompressed ? " (uncompressed)" : "",
-	          streaming_settings->image ? "on" : "off", streaming_settings->sound ? "on" : "off", pspdisp_settings_sample_rate_hz(pspdisp_daemon_session_sample_rate(session, streaming_settings)),
+	          streaming_settings->image ? "on" : "off", streaming_settings->sound ? "on" : "off", pspdisp_settings_sample_rate_hz(streaming_settings->sample_rate_usb),
 	          settings->update_interval[streaming_settings->update_interval], streaming_settings->control);
 
 	// Only what changed, so what the desktop app changed meanwhile stays
@@ -239,12 +225,8 @@ void pspdisp_daemon_session_apply_com_settings(PSPdispDaemonSession *session, co
 		if (received->update_interval <= PSPDISP_COM_UPDATE_INTERVAL_LONGEST)
 			streaming_settings.update_interval = received->update_interval;
 
-		if (received->sound_sample_rate <= PSPDISP_COM_SAMPLE_RATE_44100) {
-			if (session->link->wlan)
-				streaming_settings.sample_rate_wlan = received->sound_sample_rate;
-			else
-				streaming_settings.sample_rate_usb = received->sound_sample_rate;
-		}
+		if (received->sound_sample_rate <= PSPDISP_COM_SAMPLE_RATE_44100)
+			streaming_settings.sample_rate_usb = received->sound_sample_rate;
 
 		const char *control = pspdisp_daemon_snapshot_control_name(session->snapshot, received->control_index);
 		if (control != NULL && received->control_index != session->com_settings.control_index)
@@ -454,21 +436,17 @@ bool pspdisp_daemon_session_exchange(PSPdispDaemonSession *session, GBytes *chun
 
 	pspdisp_daemon_state_frame(session->state, sizeof(header) + data_size);
 
-	// The response: its header and the communication settings, always over USB (as one transfer), only when they changed over WLAN (they follow the header)
+	// The response: its header and the communication settings, as one transfer
 	PSPdispComSettingsResponse response;
-	uint32_t response_size = session->link->com_settings_always ? sizeof(response) : sizeof(response.response);
 
-	if (!session->link->read(session->link->data, &response, response_size, PSPDISP_DAEMON_SESSION_READ_TIMEOUT)) return false;
+	if (!session->link->read(session->link->data, &response, sizeof(response), PSPDISP_DAEMON_SESSION_READ_TIMEOUT)) return false;
 
 	if (response.response.magic != PSPDISP_COM_HEADER_MAGIC) {
 		g_warning("%s(): the PSP answered without the magic (0x%08X)", __FUNCTION__, response.response.magic);
 		return false;
 	}
 
-	bool com_settings_changed = response.response.flags & PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA;
-	if (com_settings_changed && !session->link->com_settings_always && !session->link->read(session->link->data, &response.settings, sizeof(response.settings), PSPDISP_DAEMON_SESSION_READ_TIMEOUT)) return false;
-
-	if (com_settings_changed)
+	if (response.response.flags & PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA)
 		pspdisp_daemon_session_apply_com_settings(session, &response.settings);
 	if (response.response.flags & PSPDISP_COM_FLAG_FORCE_UPDATE)
 		session->force_image = true;

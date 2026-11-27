@@ -81,7 +81,6 @@ char* optionsOnOff[] = {"OFF", "ON"};
 char* optionsUsbMode[] = {"libusb (PSP Type B)", "WinUSB (PSP Type C)"};
 char* optionsClockSpeed[] = {"Default", "33 Mhz", "66 Mhz", "111 Mhz", "222 Mhz", "333 Mhz"};
 char* optionsBrightness[] = {"OFF", "Lower brightness", "Turn off backlight"};
-char* optionsAutostart[] = {"OFF", "Use WLAN", "Use USB"};
 char* optionsOkCancelButton[] = {"System default", "X = OK and O = Cancel", "O = OK and X = Cancel"};
 char* optionsQuality[] = {
   [PSPDISP_COM_QUALITY_LOWEST] = "Lowest",
@@ -114,7 +113,6 @@ char* unitPercent[] = {" %"};
 // Main menu
 menuEntry mainMenuSettings[] = {
   { MENU_MAIN, "Start using USB mode", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuStartUsbModeCallback },
-  { MENU_MAIN, "Start using WLAN mode", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuStartWlanModeCallback },
   { MENU_MAIN, "Change Settings", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuSettingsCallback },
   { MENU_MAIN, "Quit", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuQuitGameCallback }
 };
@@ -158,42 +156,10 @@ menuEntry usbPowerSaveSettings[] = {
 };
 
 
-// WLAN menu
-menuEntry wlanSettings[] = {
-  { MENU_WLAN, "Clock speed", &configWlanClockSpeed, 0, 0, 5, 1, TYPE_INTEGER_NAMED, optionsClockSpeed, MENU_INPUT_LR_SELECT, menuChangeCpu },
-  { MENU_WLAN, "Password", NULL, 0, 0, 30, 0, TYPE_STRING, (char**)configWlanPassword, MENU_INPUT_OSK, menuPasswordCallback },
-  { MENU_WLAN, "LED indicator", &configWlanLedEnabled, 1, 0, 1, 1, TYPE_INTEGER_NAMED, optionsOnOff, MENU_INPUT_LR_SELECT, menuToggleWlanLed }
-};
-
-
-// WLAN IP address menu
-menuEntry wlanIPSettings[] = {
-  { MENU_WLAN_IP, "Number to use", &configIpAddressIndex, 1, 1, 5, 1, TYPE_INTEGER, NULL, MENU_INPUT_LR_SELECT, NULL },
-  { MENU_WLAN_IP, "Host IP address 1", NULL, 0, 0, 32, 0, TYPE_STRING, (char**)&configIpAddresses[0], MENU_INPUT_OSK, menuIpAddressCallback },
-  { MENU_WLAN_IP, "Host IP address 2", NULL, 0, 0, 32, 0, TYPE_STRING, (char**)&configIpAddresses[1], MENU_INPUT_OSK, menuIpAddressCallback },
-  { MENU_WLAN_IP, "Host IP address 3", NULL, 0, 0, 32, 0, TYPE_STRING, (char**)&configIpAddresses[2], MENU_INPUT_OSK, menuIpAddressCallback },
-  { MENU_WLAN_IP, "Host IP address 4", NULL, 0, 0, 32, 0, TYPE_STRING, (char**)&configIpAddresses[3], MENU_INPUT_OSK, menuIpAddressCallback },
-  { MENU_WLAN_IP, "Host IP address 5", NULL, 0, 0, 32, 0, TYPE_STRING, (char**)&configIpAddresses[4], MENU_INPUT_OSK, menuIpAddressCallback },
-  { MENU_WLAN_IP, "Port offset (instance)", &configWlanPortOffset, 0, 0, 9, 1, TYPE_INTEGER, NULL, MENU_INPUT_LR_SELECT, NULL }
-};
-
-
-// WLAN Wake-On-Lan menu
-menuEntry wlanWakeOnLanSettings[] = {
-  { MENU_WLAN_IP, "Use Wake-On-Lan", &configWlanWakeOnLanEnabled, 0, 0, 1, 1, TYPE_INTEGER_NAMED, optionsOnOff, MENU_INPUT_LR_SELECT, NULL },
-  { MENU_WLAN_IP, "Host MAC address 1", NULL, 0, 0, 17, 0, TYPE_STRING, (char**)&configMacAddresses[0], MENU_INPUT_OSK, menuMacAddressCallback },
-  { MENU_WLAN_IP, "Host MAC address 2", NULL, 0, 0, 17, 0, TYPE_STRING, (char**)&configMacAddresses[1], MENU_INPUT_OSK, menuMacAddressCallback },
-  { MENU_WLAN_IP, "Host MAC address 3", NULL, 0, 0, 17, 0, TYPE_STRING, (char**)&configMacAddresses[2], MENU_INPUT_OSK, menuMacAddressCallback },
-  { MENU_WLAN_IP, "Host MAC address 4", NULL, 0, 0, 17, 0, TYPE_STRING, (char**)&configMacAddresses[3], MENU_INPUT_OSK, menuMacAddressCallback },
-  { MENU_WLAN_IP, "Host MAC address 5", NULL, 0, 0, 17, 0, TYPE_STRING, (char**)&configMacAddresses[4], MENU_INPUT_OSK, menuMacAddressCallback },
-  { MENU_WLAN_IP, "Use broadcasting", &configWlanWakeOnLanBroadcasting, 0, 0, 1, 1, TYPE_INTEGER_NAMED, optionsOnOff, MENU_INPUT_LR_SELECT, NULL }
-};
-
-
 // Autostart menu
 menuEntry autoStartSettings[] = {
-  { MENU_AUTOSTART, "Autoselect mode on startup", &configAutoMode, 0, 0, 2, 1, TYPE_INTEGER_NAMED, optionsAutostart, MENU_INPUT_LR_SELECT, NULL },
-  { MENU_AUTOSTART, "Timeout before autoselect", &configAutoTimeout, 10, 0, 3600, 1, TYPE_INTEGER_WITH_UNIT, unitSeconds, MENU_INPUT_LR_SELECT | MENU_INPUT_OSK, NULL }
+  { MENU_AUTOSTART, "Start USB mode on startup", &configAutoStart, 0, 0, 1, 1, TYPE_INTEGER_NAMED, optionsOnOff, MENU_INPUT_LR_SELECT, NULL },
+  { MENU_AUTOSTART, "Timeout before autostart", &configAutoTimeout, 10, 0, 3600, 1, TYPE_INTEGER_WITH_UNIT, unitSeconds, MENU_INPUT_LR_SELECT | MENU_INPUT_OSK, NULL }
 };
 
 
@@ -223,20 +189,17 @@ menuEntry pcSettingsMisc[] = {
 
 
 // Menu defintions
-menuProperties mainMenu = { MENU_MAIN, "Main Menu", NULL, mainMenuSettings, 4, MENU_NONE, MENU_NONE };
+menuProperties mainMenu = { MENU_MAIN, "Main Menu", NULL, mainMenuSettings, 3, MENU_NONE, MENU_NONE };
 menuProperties inGameMenu = { MENU_INGAME, "Menu", NULL, inGameMenuSettings, 5, MENU_NONE, MENU_NONE };
 
 menuProperties pcSettingsScreenMenu = { MENU_PC_SCREEN, "PC Settings - Screen", "1/3", pcSettingsScreen, 3, MENU_PC_MISC, MENU_PC_DISPLAY };
 menuProperties pcSettingsDisplayMenu = { MENU_PC_DISPLAY, "PC Settings - Display", "2/3", pcSettingsDisplay, 3, MENU_PC_SCREEN, MENU_PC_MISC };
 menuProperties pcSettingsMiscMenu = { MENU_PC_MISC, "PC Settings - Misc", "3/3", pcSettingsMisc, 4, MENU_PC_DISPLAY, MENU_PC_SCREEN };
 
-menuProperties generalMenu = { MENU_GENERAL, "General Settings", "1/7", generalSettings, 6, MENU_AUTOSTART, MENU_WLAN_IP };
-menuProperties wlanIPMenu = { MENU_WLAN_IP, "WLAN Host IP Settings", "2/7", wlanIPSettings, 7, MENU_GENERAL, MENU_WLAN_MAC };
-menuProperties wlanMACMenu = { MENU_WLAN_MAC, "WLAN Wake-On-Lan Settings", "3/7", wlanWakeOnLanSettings, 7, MENU_WLAN_IP, MENU_WLAN };
-menuProperties wlanMenu = { MENU_WLAN, "WLAN Settings", "4/7", wlanSettings, 3, MENU_WLAN_MAC, MENU_USB };
-menuProperties usbMenu = { MENU_USB, "USB Settings", "5/7", usbSettings, 2, MENU_WLAN, MENU_USB_POWER_SAVING };
-menuProperties usbPowerSaveMenu = { MENU_USB_POWER_SAVING, "USB Power Save Settings", "6/7", usbPowerSaveSettings, 5, MENU_USB, MENU_AUTOSTART };
-menuProperties autoStartMenu = { MENU_AUTOSTART, "Autostart Settings", "7/7", autoStartSettings, 2, MENU_USB_POWER_SAVING, MENU_GENERAL };
+menuProperties generalMenu = { MENU_GENERAL, "General Settings", "1/4", generalSettings, 6, MENU_AUTOSTART, MENU_USB };
+menuProperties usbMenu = { MENU_USB, "USB Settings", "2/4", usbSettings, 2, MENU_GENERAL, MENU_USB_POWER_SAVING };
+menuProperties usbPowerSaveMenu = { MENU_USB_POWER_SAVING, "USB Power Save Settings", "3/4", usbPowerSaveSettings, 5, MENU_USB, MENU_AUTOSTART };
+menuProperties autoStartMenu = { MENU_AUTOSTART, "Autostart Settings", "4/4", autoStartSettings, 2, MENU_USB_POWER_SAVING, MENU_GENERAL };
 
 
 
@@ -261,12 +224,6 @@ menuProperties* getMenuProperty(int menuId)
       return &inGameMenu;
     case MENU_GENERAL:
       return &generalMenu;
-    case MENU_WLAN:
-      return &wlanMenu;
-    case MENU_WLAN_IP:
-      return &wlanIPMenu;
-	case MENU_WLAN_MAC:
-      return &wlanMACMenu;
     case MENU_AUTOSTART:
       return &autoStartMenu;
     case MENU_USB:
@@ -304,7 +261,7 @@ void drawMenu(menuProperties* menuProperty, int selectionIndex)
   sceKernelDcacheWritebackAll();
 
   // Built-in dialogs should override everything
-  if (!g_oskActive && !g_netDialogActive)
+  if (!g_oskActive)
   {
     graphicDrawBackground(true, true);
 
@@ -1069,10 +1026,7 @@ int menuDrawAutostartScreen()
     intraFontSetStyle(sansSerifLarge, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
     intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
 
-    if (configAutoMode == 1)
-      intraFontPrintf(sansSerifSmall, 240, 110, "Starting WLAN mode in %d seconds...", i / 10);
-    else if (configAutoMode == 2)
-      intraFontPrintf(sansSerifSmall, 240, 110, "Starting USB mode in %d seconds...", i / 10);
+    intraFontPrintf(sansSerifSmall, 240, 110, "Starting USB mode in %d seconds...", i / 10);
 
     intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_RIGHT);
     intraFontPrint(sansSerifSmall, 470, 260, "Cancel");
@@ -1096,7 +1050,7 @@ int menuDrawAutostartScreen()
     sceKernelDelayThread(1000 * 100);
   }
 
-  return (configAutoMode == 1) ? MAIN_STATE_WLAN : MAIN_STATE_USB;
+  return MAIN_STATE_USB;
 }
 
 
@@ -1139,17 +1093,6 @@ int menuBrightnessCallback(int reason, void* data)
 
 
 
-int menuStartWlanModeCallback(int reason, void* data)
-{
-  if (reason == CALLBACK_BUTTON_PRESSED)
-  {
-    return MENU_WLAN;
-  }
-  else
-    return MENU_STAY;
-}
-
-
 int menuStartUsbModeCallback(int reason, void* data)
 {
   if (reason == CALLBACK_BUTTON_PRESSED)
@@ -1165,10 +1108,7 @@ int menuResumeCallback(int reason, void* data)
 {
   if (reason == CALLBACK_BUTTON_PRESSED)
   {
-    if (g_comMode == COM_MODE_USB)
-      return MENU_USB;
-    else
-      return MENU_WLAN;
+    return MENU_USB;
   }
   else
     return MENU_STAY;
@@ -1202,30 +1142,6 @@ int menuQuitGameCallback(int reason, void* data)
   if (reason == CALLBACK_BUTTON_PRESSED)
   {
     return MENU_QUIT;
-  }
-
-  return MENU_STAY;
-}
-
-
-int menuIpAddressCallback(int reason, void* data)
-{
-  if (reason == CALLBACK_RESTORE_DEFAULT)
-  {
-    strcpy((char*)(((menuEntry*)data)->valueArray), "192.168.0.1");
-  }
-
-  g_netIpChanged = true;
-
-  return MENU_STAY;
-}
-
-
-int menuMacAddressCallback(int reason, void* data)
-{
-  if (reason == CALLBACK_RESTORE_DEFAULT)
-  {
-    strcpy((char*)(((menuEntry*)data)->valueArray), "00:00:00:00:00:00");
   }
 
   return MENU_STAY;
@@ -1271,46 +1187,8 @@ int menuChangeCpu(int reason, void* data)
   {
     menuEntry* entry = (menuEntry*)data;
 
-    if (entry->menuId == MENU_USB)
-    {
-      if (g_comMode == COM_MODE_USB)
-        powerSetClockSpeed(*entry->value);
-    }
-    else if (entry->menuId == MENU_WLAN)
-    {
-      if (g_comMode == COM_MODE_WLAN)
-        powerSetClockSpeed(*entry->value);
-    }
-  }
-  return MENU_STAY;
-}
-
-
-int menuToggleWlanLed(int reason, void* data)
-{
-  if (reason == CALLBACK_BEFORE_VALUE_CHANGE)
-  {
-    if (!g_utilsKernelFunctionsAvailable)
-      return MENU_PROHIBIT_CHANGE;
-  }
-  else if (reason == CALLBACK_VALUE_CHANGED)
-  {
-    menuEntry* entry = (menuEntry*)data;
-
-    kernelSetWlanLedState(*entry->value);
-  }
-  else if (reason == CALLBACK_DRAW)
-  {
-    menuCallbackDrawStruct* drawStruct = (menuCallbackDrawStruct*)data;
-	if (!g_utilsKernelFunctionsAvailable)
-    {
-      intraFontPrintf(sansSerifSmall, drawStruct->x, drawStruct->y, "(not available)");
-	  drawStruct->processed = true;
-    }
-    else
-    {
-      drawStruct->processed = false;
-    }
+    if (g_comMode == COM_MODE_USB)
+      powerSetClockSpeed(*entry->value);
   }
   return MENU_STAY;
 }
@@ -1342,30 +1220,10 @@ int menuKeyboardCallback(int reason, void* data)
   {
     g_oskDanzeffActive = !g_oskDanzeffActive;
 
-    if (g_comMode == COM_MODE_USB)
-      return MENU_USB;
-    else
-      return MENU_WLAN;
+    return MENU_USB;
   }
   else
     return MENU_STAY;
-}
-
-
-int menuPasswordCallback(int reason, void* data)
-{
-  if (reason == CALLBACK_RESTORE_DEFAULT)
-  {
-    strcpy(configWlanPassword, "");
-  }
-  else if (reason == CALLBACK_DRAW)
-  {
-    menuCallbackDrawStruct* drawStruct = (menuCallbackDrawStruct*)data;
-    intraFontPrintf(sansSerifSmall, drawStruct->x, drawStruct->y, (strlen((char*)drawStruct->menuOption->valueArray) == 0) ? "(no password set)" : "****");
-    drawStruct->processed = true;
-  }
-
-  return MENU_STAY;
 }
 
 

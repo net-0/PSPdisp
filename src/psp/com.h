@@ -15,7 +15,6 @@
 #include <pspsdk.h>
 #include <pspthreadman.h>
 #include "common.h"
-#include "wlan.h"
 #include "usb/usb.h"
 #include "audio.h"
 #include "../shared.h"
@@ -25,7 +24,6 @@
 
 #define COM_MODE_NONE -1
 #define COM_MODE_USB 0
-#define COM_MODE_WLAN 1
 
 
 int g_comMode;

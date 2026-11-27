@@ -18,45 +18,25 @@ extern menuEntry pcSettingsDisplay[3];
 extern menuEntry pcSettingsMisc[4];
 
 
-#define CHECK_WLAN_RESULT { if ((g_comMode == COM_MODE_WLAN) && !g_netConnected) return; }
-
-
 PSPdispComSettingsResponse l_response __attribute__((aligned(64)));
 
 
 /*
   readData
   ---------------------------------------------------
-  Read data from the active communication mode.
+  Read data from the USB.
   ---------------------------------------------------
   Returns the number of bytes read, < 0 on error.
 */
 int readData(void* buffer, int length)
 {
-  if (g_comMode == COM_MODE_USB)
-  {
-    int result = pspdisp_usb_read(buffer, length) ? length : -1;
+  int result = pspdisp_usb_read(buffer, length) ? length : -1;
 
-    // Pause a bit on error
-    if (result < 0)
-      sceKernelDelayThread(1000 * 200);
+  // Pause a bit on error
+  if (result < 0)
+    sceKernelDelayThread(1000 * 200);
 
-    return result;
-  }
-  else // if (g_comMode == COM_MODE_WLAN)
-  {
-    if (!g_netConnected)
-      return -1;
-
-    SceUID alarmId = sceKernelSetAlarm(NET_SOCKET_TIMEOUT, (SceKernelAlarmHandler)netSocketTimeoutAlarm, NULL);
-    int result = sceNetInetRecv(g_netSocket, buffer, length, 0);
-    sceKernelCancelAlarm(alarmId);
-
-    if (result <= 0)
-      g_netConnected = false;
-
-    return result;
-  }
+  return result;
 }
 
 
@@ -64,8 +44,8 @@ int readData(void* buffer, int length)
 /*
   readDataLarge
   ---------------------------------------------------
-  Read data from the active communication mode
-  until all requested data is received.
+  Read data from the USB until all requested data
+  is received.
   ---------------------------------------------------
   Returns true on success.
 */
@@ -105,30 +85,13 @@ bool readDataLarge(void* buffer, int length)
 /*
   writeData
   ---------------------------------------------------
-  Write data to the selected output.
+  Write data to the USB.
   ---------------------------------------------------
   Returns bytes written or an error code.
 */
 int writeData(void* buffer, int length)
 {
-  if (g_comMode == COM_MODE_USB)
-  {
-    return pspdisp_usb_write(buffer, length) ? length : -1;
-  }
-  else // if (g_comMode == COM_MODE_WLAN)
-  {
-    if (!g_netConnected)
-      return -1;
-
-    SceUID alarmId = sceKernelSetAlarm(NET_SOCKET_TIMEOUT, (SceKernelAlarmHandler)netSocketTimeoutAlarm, NULL);
-    int result = sceNetInetSend(g_netSocket, buffer, length, 0);
-    sceKernelCancelAlarm(alarmId);
-
-    if (result < 0)
-      g_netConnected = false;
-
-    return result;
-  }
+  return pspdisp_usb_write(buffer, length) ? length : -1;
 }
 
 
@@ -251,8 +214,6 @@ bool sendResponse()
       g_menuButtonsOnExit = 0;
   }
 
-  bool result = false;
-
   l_response.response.magic = PSPDISP_COM_HEADER_MAGIC;
   l_response.response.flags = (g_comUpdateSettings ? PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA : 0);
   if (g_comForceScreenUpdate)
@@ -261,25 +222,18 @@ bool sendResponse()
   l_response.response.analog_x = controlData.Lx;
   l_response.response.analog_y = controlData.Ly;
 
+  l_response.settings = configPCSettings.settings;
+
   sceKernelDcacheWritebackInvalidateAll();
 
-  if (g_comUpdateSettings || (g_comMode == COM_MODE_USB))
+  bool result = (writeData(&l_response, sizeof(PSPdispComSettingsResponse)) == sizeof(PSPdispComSettingsResponse));
+
+  if (g_comUpdateSettings)
   {
-    l_response.settings = configPCSettings.settings;
+    g_comForceScreenUpdate = false;
 
-    result = (writeData(&l_response, sizeof(PSPdispComSettingsResponse)) == sizeof(PSPdispComSettingsResponse));
-
-    if (g_comUpdateSettings)
-    {
-      g_comForceScreenUpdate = false;
-
-      if (result)
-        g_comUpdateSettings = false;
-    }
-  }
-  else
-  {
-    result = (writeData(&l_response, sizeof(PSPdispComResponseHeader)) == sizeof(PSPdispComResponseHeader));
+    if (result)
+      g_comUpdateSettings = false;
   }
 
   return result;
@@ -306,25 +260,18 @@ void comLoop()
   while (g_comRunning)
   {
     // Wait for the PC to send the size of the next compressed frame.
-    if (!readFrameInformation(&frameHeader))
-    {
-      // Break if connection lost in Wlan mode
-      CHECK_WLAN_RESULT
-    }
-    else
+    if (readFrameInformation(&frameHeader))
     {
       // Frame information received
 
       // Disable power save mode
-      if (g_comMode == COM_MODE_USB)
-        powerEnablePowerSaveMode(false);
+      powerEnablePowerSaveMode(false);
 
       // Got data size, read in data.
       if (g_comAudioWritePosition >= g_audioCurrentBufferSize)
         g_comAudioWritePosition = 0;
 
       readFrame(&frameHeader, &(g_comAudioReceiveBuffer[g_comAudioWritePosition]), &configPCSettings);
-      CHECK_WLAN_RESULT
 
       g_comAudioWritePosition += g_audioCurrentFrameSize;
 
@@ -337,7 +284,6 @@ void comLoop()
 
       // Read and transmit the PSP controls
       sendResponse();
-      CHECK_WLAN_RESULT
     }
 
     sceDisplayWaitVblankStart();

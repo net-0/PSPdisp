@@ -13,18 +13,19 @@
 #define AUDIO_H
 
 
+#include <string.h>
 #include <pspaudio.h>
 #include <pspaudiolib.h>
 #include <pspthreadman.h>
 #include "com.h"
 #include "common.h"
+#include "../shared.h"
 
 
 
 #define AUDIO_CHUNK_SIZE 2240
 #define AUDIO_FRAME_SIZE (AUDIO_CHUNK_SIZE * 2)
-#define AUDIO_SAMPLE_RATE_USB 22050
-#define AUDIO_SAMPLE_RATE_WLAN 11025
+#define AUDIO_DEFAULT_SAMPLE_RATE 22050
 
 
 int g_audioPlaybackPosition;

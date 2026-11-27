@@ -26,7 +26,6 @@ typedef int bool;
 
 // Basic states the PSP can be in
 #define MAIN_STATE_MENU 0
-#define MAIN_STATE_WLAN 1
 #define MAIN_STATE_USB 2
 #define MAIN_STATE_QUIT 3
 

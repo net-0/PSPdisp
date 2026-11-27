@@ -80,7 +80,7 @@ void pspdisp_gtk_page_about_status(PSPdispUI *ui, PSPdispGtkPageAbout *page) {
 	const PSPdispStatus *status = &ui->status;
 	bool connected = ui->running && status->connected;
 
-	gtk_label_set_text(GTK_LABEL(page->connection), !ui->running ? "The daemon isn't running" : connected ? status->connected_via : "No PSP connected");
+	gtk_label_set_text(GTK_LABEL(page->connection), !ui->running ? "The daemon isn't running" : connected ? "USB" : "No PSP connected");
 
 	char *fps = g_strdup_printf("%u", connected ? status->frames_per_second : 0);
 	char *frame_size = pspdisp_ui_size_text(connected && status->frames_per_second > 0 ? status->bytes_per_second / status->frames_per_second : 0);

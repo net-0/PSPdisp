@@ -27,7 +27,7 @@
  */
 typedef struct {
 	GtkWidget *state; // What the daemon is doing
-	GtkWidget *detail; // What goes wrong (e.g. the WLAN port is used), hidden when nothing does
+	GtkWidget *detail; // What goes wrong (e.g. the virtual display can't be created), hidden when nothing does
 	GtkWidget *start; // Starts the daemon
 	GtkWidget *stop; // Stops the daemon
 	GtkWidget *quality; // The quality levels, with their JPEG quality
@@ -111,23 +111,17 @@ void pspdisp_gtk_page_streaming_status(PSPdispUI *ui, PSPdispGtkPageStreaming *p
 	} else if (status->connected) {
 		GDateTime *since = g_date_time_new_from_unix_local(status->connected_since);
 		char *time = g_date_time_format(since, "%X");
-		state = g_markup_printf_escaped("<b>PSP connected</b> over %s, since %s, at %u frames per second.", status->connected_via, time, status->frames_per_second);
+		state = g_markup_printf_escaped("<b>PSP connected</b> over USB, since %s, at %u frames per second.", time, status->frames_per_second);
 		g_free(time);
 		g_date_time_unref(since);
 	} else if (!status->enabled) {
 		state = g_strdup("<b>Not enabled</b>: the daemon runs, but serves no PSP.");
+	} else if (status->usb) {
+		state = g_strdup("<b>Waiting for a PSP</b>, plugged in USB mode.");
 	} else {
-		GString *ways = g_string_new(NULL);
-		if (status->usb)
-			g_string_append(ways, "plugged in USB mode");
-		if (status->wlan)
-			g_string_append_printf(ways, "%sconnecting in WLAN mode (port %u)", ways->len > 0 ? ", or " : "", status->wlan_port);
-		state = ways->len > 0 ? g_markup_printf_escaped("<b>Waiting for a PSP</b>, %s.", ways->str) : g_strdup("<b>Waiting</b>, but neither USB nor WLAN is enabled.");
-		g_string_free(ways, TRUE);
+		state = g_strdup("<b>Waiting</b>, but USB isn't enabled.");
 	}
 
-	if (ui->running && status->wlan_error[0] != '\0')
-		g_string_append_printf(detail, "%sThe WLAN server can't start: %s.", detail->len > 0 ? "\n" : "", status->wlan_error);
 	if (ui->running && status->control_error[0] != '\0')
 		g_string_append_printf(detail, "%sThe control \"%s\" can't be used: %s.", detail->len > 0 ? "\n" : "", status->control, status->control_error);
 	if (ui->running && status->connected && !status->display)
@@ -238,7 +232,6 @@ GtkWidget *pspdisp_gtk_page_streaming_new(PSPdispUI *ui) {
 
 	GtkWidget *connection = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
 	gtk_box_append(GTK_BOX(connection), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("USB"), PSPDISP_UI_BINDING_CHECK, "General", "USB", offsetof(PSPdispSettings, use_usb), NULL));
-	gtk_box_append(GTK_BOX(connection), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("WLAN"), PSPDISP_UI_BINDING_CHECK, "General", "WLAN", offsetof(PSPdispSettings, use_wlan), NULL));
 
 	gtk_box_append(GTK_BOX(daemon), page->state);
 	gtk_box_append(GTK_BOX(daemon), page->detail);
@@ -256,7 +249,7 @@ GtkWidget *pspdisp_gtk_page_streaming_new(PSPdispUI *ui) {
 	page->quality = gtk_drop_down_new(G_LIST_MODEL(gtk_string_list_new(NULL)), NULL);
 	page->update_interval = gtk_drop_down_new(G_LIST_MODEL(gtk_string_list_new(NULL)), NULL);
 
-	gtk_grid_attach(GTK_GRID(image), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Stream the display (turn it off for a better sound over WLAN)"), PSPDISP_UI_BINDING_CHECK, "Streaming", "Image", offsetof(PSPdispSettings, streaming.image), NULL), 0, 0, 2, 1);
+	gtk_grid_attach(GTK_GRID(image), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Stream the display"), PSPDISP_UI_BINDING_CHECK, "Streaming", "Image", offsetof(PSPdispSettings, streaming.image), NULL), 0, 0, 2, 1);
 	pspdisp_ui_component_grid_add_row(image, 1, "Quality", page->quality);
 	gtk_grid_attach(GTK_GRID(image), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Uncompressed (less CPU, but USB only gets about 30 frames per second)"), PSPDISP_UI_BINDING_CHECK, "Streaming", "Uncompressed", offsetof(PSPdispSettings, streaming.uncompressed), NULL), 0, 2, 2, 1);
 	pspdisp_ui_component_grid_add_row(image, 3, "Update interval", page->update_interval);
@@ -267,9 +260,8 @@ GtkWidget *pspdisp_gtk_page_streaming_new(PSPdispUI *ui) {
 	// The sound
 	GtkWidget *sound = pspdisp_ui_component_grid_new();
 	gtk_grid_attach(GTK_GRID(sound), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Stream the sound (the frames then follow its pace)"), PSPDISP_UI_BINDING_CHECK, "Streaming", "Sound", offsetof(PSPdispSettings, streaming.sound), NULL), 0, 0, 2, 1);
-	pspdisp_ui_component_grid_add_row(sound, 1, "Sample rate over USB", pspdisp_ui_bind(ui, gtk_drop_down_new_from_strings(pspdisp_gtk_page_streaming_sample_rates), PSPDISP_UI_BINDING_VALUES, "Streaming", "SampleRateUSB", offsetof(PSPdispSettings, streaming.sample_rate_usb), pspdisp_settings_sample_rates));
-	pspdisp_ui_component_grid_add_row(sound, 2, "Sample rate over WLAN", pspdisp_ui_bind(ui, gtk_drop_down_new_from_strings(pspdisp_gtk_page_streaming_sample_rates), PSPDISP_UI_BINDING_VALUES, "Streaming", "SampleRateWLAN", offsetof(PSPdispSettings, streaming.sample_rate_wlan), pspdisp_settings_sample_rates));
-	gtk_grid_attach(GTK_GRID(sound), pspdisp_ui_component_paragraph_new("While a PSP gets the sound, it appears as a sound output named after it (e.g. \"PSP-3001\"): choose it in the sound settings to play on the PSP."), 0, 3, 2, 1);
+	pspdisp_ui_component_grid_add_row(sound, 1, "Sample rate", pspdisp_ui_bind(ui, gtk_drop_down_new_from_strings(pspdisp_gtk_page_streaming_sample_rates), PSPDISP_UI_BINDING_VALUES, "Streaming", "SampleRateUSB", offsetof(PSPdispSettings, streaming.sample_rate_usb), pspdisp_settings_sample_rates));
+	gtk_grid_attach(GTK_GRID(sound), pspdisp_ui_component_paragraph_new("While a PSP gets the sound, it appears as a sound output named after it (e.g. \"PSP-3001\"): choose it in the sound settings to play on the PSP."), 0, 2, 2, 1);
 	gtk_box_append(GTK_BOX(box), pspdisp_ui_component_groupbox_new("Sound", sound));
 	//////////////////////////////////////////////////////////////////
 

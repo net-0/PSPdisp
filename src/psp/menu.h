@@ -18,7 +18,6 @@
 #include <math.h>
 #include "common.h"
 #include "utils.h"
-#include "wlan.h"
 #include "config.h"
 #include "osk.h"
 #include "power.h"
@@ -40,17 +39,14 @@
 
 // Menu IDs
 #define MENU_MAIN 0
-#define MENU_WLAN 1
 #define MENU_USB 2
 #define MENU_USB_POWER_SAVING 3
 #define MENU_AUTOSTART 4
-#define MENU_WLAN_IP 5
 #define MENU_PC_MISC 6
 #define MENU_PC_DISPLAY 7
 #define MENU_PC_SCREEN 8
 #define MENU_INGAME 9
 #define MENU_GENERAL 10
-#define MENU_WLAN_MAC 11
 
 #define MENU_PROHIBIT_CHANGE 0
 #define MENU_STAY 1000
@@ -147,21 +143,16 @@ void menuDrawPleaseWaitScreen();
 int menuDrawAutostartScreen();
 
 int menuBrightnessCallback(int reason, void* data);
-int menuStartWlanModeCallback(int reason, void* data);
 int menuStartUsbModeCallback(int reason, void* data);
 int menuResumeCallback(int reason, void* data);
 int menuSettingsCallback(int reason, void* data);
 int menuQuitGameCallback(int reason, void* data);
-int menuIpAddressCallback(int reason, void* data);
-int menuMacAddressCallback(int reason, void* data);
 int menuPcSettingsCallback(int reason, void* data);
 int menuButtonConfigurationCallback(int reason, void* data);
 int menuChangeCpu(int reason, void* data);
-int menuToggleWlanLed(int reason, void* data);
 int menuChangeButtonSwap(int reason, void* data);
 int menuChangeTimeFormat(int reason, void* data);
 int menuKeyboardCallback(int reason, void* data);
-int menuPasswordCallback(int reason, void* data);
 int menuPcSettingsChangeCallback(int reason, void* data);
 int menuPcSettingsDeviceCallback(int reason, void* data);
 int menuPcSettingsControlCallback(int reason, void* data);

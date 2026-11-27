@@ -10,26 +10,11 @@
 */
 
 #include "kernel.h"
-#include <pspsyscon.h>
 #include <pspsysmem_kernel.h>
 
 
 PSP_MODULE_INFO("kernel", PSP_MODULE_KERNEL, 1, 1);
 PSP_MAIN_THREAD_ATTR(0);
-
-
-// http://forums.ps2dev.org/viewtopic.php?t=9485
-void kernelSetWlanLedState(int enabled)
-{
-	u32 k1;
-	k1 = pspSdkSetK1(0);
-
-	sceSysconCtrlLED(1, enabled); 
-
-	pspSdkSetK1(k1);
-}
-
-
 
 
 void kernelDisplaySetBrightness(int level)
