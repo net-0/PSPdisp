@@ -64,7 +64,7 @@ typedef struct {
 	PSPdispComUpdateInterval update_interval; // Pause after each frame, without sound
 	bool image; // If the display is streamed, otherwise only the sound
 	bool sound; // If the sound is streamed
-	PSPdispComSampleRate sample_rate_usb; // Sample rate of the sound
+	PSPdispComSampleRate sample_rate; // Sample rate of the sound
 	char control[PSPDISP_COM_NAME_SIZE]; // What the PSP controls drive: `PSPDISP_SETTINGS_CONTROL_GAMEPAD`, `PSPDISP_SETTINGS_CONTROL_NONE`, or the name of a control file
 } PSPdispSettingsStreaming;
 
@@ -75,7 +75,6 @@ typedef struct {
  */
 typedef struct {
 	bool enabled; // If the daemon serves the PSPs ("Enabled" of the old desktop app)
-	bool use_usb; // If the PSPs plugged in USB mode are served
 	bool higher_priority; // If the daemon runs with a higher priority than the other programs, so the streaming stutters less ("Higher process priority" of the old desktop app)
 	PSPdispSettingsStreaming streaming; // The streaming settings
 	uint32_t jpeg_quality[PSPDISP_COM_QUALITY_HIGHEST + 1]; // JPEG quality (1 to 100) of each quality level
@@ -158,7 +157,7 @@ const struct {
 	bool uncompressed;
 	PSPdispComUpdateInterval update_interval;
 	bool sound;
-	PSPdispComSampleRate sample_rate_usb;
+	PSPdispComSampleRate sample_rate;
 } pspdisp_settings_default_presets[] = {
 	{ "1-balanced.preset", "Balanced", PSPDISP_COM_QUALITY_MEDIUM, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050 },
 	{ "2-sharp.preset", "Sharp image", PSPDISP_COM_QUALITY_HIGHEST, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050 },
@@ -178,7 +177,7 @@ void pspdisp_settings_streaming_defaults(PSPdispSettingsStreaming *streaming) {
 		.update_interval = PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS,
 		.image = true,
 		.sound = true,
-		.sample_rate_usb = PSPDISP_COM_SAMPLE_RATE_22050,
+		.sample_rate = PSPDISP_COM_SAMPLE_RATE_22050,
 	};
 	g_strlcpy(streaming->control, PSPDISP_SETTINGS_CONTROL_GAMEPAD, sizeof(streaming->control));
 }
@@ -191,7 +190,6 @@ void pspdisp_settings_streaming_defaults(PSPdispSettingsStreaming *streaming) {
 void pspdisp_settings_defaults(PSPdispSettings *settings) {
 	*settings = (PSPdispSettings) {
 		.enabled = true,
-		.use_usb = true,
 		.higher_priority = true,
 		.jpeg_quality = { [PSPDISP_COM_QUALITY_LOWEST] = 10, [PSPDISP_COM_QUALITY_LOW] = 20, [PSPDISP_COM_QUALITY_MEDIUM] = 30, [PSPDISP_COM_QUALITY_HIGH] = 50, [PSPDISP_COM_QUALITY_HIGHEST] = 80 },
 		.update_interval = { [PSPDISP_COM_UPDATE_INTERVAL_SHORTEST] = 30, [PSPDISP_COM_UPDATE_INTERVAL_SHORT] = 40, [PSPDISP_COM_UPDATE_INTERVAL_MEDIUM] = 50, [PSPDISP_COM_UPDATE_INTERVAL_LONG] = 100, [PSPDISP_COM_UPDATE_INTERVAL_LONGEST] = 200 },
@@ -208,7 +206,7 @@ void pspdisp_settings_defaults(PSPdispSettings *settings) {
  */
 bool pspdisp_settings_streaming_equal(const PSPdispSettingsStreaming *a, const PSPdispSettingsStreaming *b) {
 	return a->quality == b->quality && a->uncompressed == b->uncompressed && a->update_interval == b->update_interval
-		&& a->image == b->image && a->sound == b->sound && a->sample_rate_usb == b->sample_rate_usb
+		&& a->image == b->image && a->sound == b->sound && a->sample_rate == b->sample_rate
 		&& strcmp(a->control, b->control) == 0;
 }
 
@@ -220,7 +218,7 @@ bool pspdisp_settings_streaming_equal(const PSPdispSettingsStreaming *a, const P
  * @return `true` if they're the same.
  */
 bool pspdisp_settings_equal(const PSPdispSettings *a, const PSPdispSettings *b) {
-	return a->enabled == b->enabled && a->use_usb == b->use_usb && a->higher_priority == b->higher_priority && pspdisp_settings_streaming_equal(&a->streaming, &b->streaming)
+	return a->enabled == b->enabled && a->higher_priority == b->higher_priority && pspdisp_settings_streaming_equal(&a->streaming, &b->streaming)
 		&& memcmp(a->jpeg_quality, b->jpeg_quality, sizeof(a->jpeg_quality)) == 0 && memcmp(a->update_interval, b->update_interval, sizeof(a->update_interval)) == 0;
 }
 
@@ -375,9 +373,9 @@ void pspdisp_settings_read_streaming(GKeyFile *file, const char *group, PSPdispS
 	pspdisp_settings_read_name(file, group, "UpdateInterval", pspdisp_settings_update_interval_names, G_N_ELEMENTS(pspdisp_settings_update_interval_names), &value);
 	streaming->update_interval = value;
 
-	value = streaming->sample_rate_usb;
-	pspdisp_settings_read_value(file, group, "SampleRateUSB", pspdisp_settings_sample_rates, G_N_ELEMENTS(pspdisp_settings_sample_rates), &value);
-	streaming->sample_rate_usb = value;
+	value = streaming->sample_rate;
+	pspdisp_settings_read_value(file, group, "SampleRate", pspdisp_settings_sample_rates, G_N_ELEMENTS(pspdisp_settings_sample_rates), &value);
+	streaming->sample_rate = value;
 
 	pspdisp_settings_read_boolean(file, group, "Uncompressed", &streaming->uncompressed);
 	pspdisp_settings_read_boolean(file, group, "Image", &streaming->image);
@@ -398,7 +396,7 @@ void pspdisp_settings_write_streaming(GKeyFile *file, const char *group, const P
 	g_key_file_set_string(file, group, "UpdateInterval", pspdisp_settings_update_interval_names[MIN(streaming->update_interval, PSPDISP_COM_UPDATE_INTERVAL_LONGEST)]);
 	g_key_file_set_boolean(file, group, "Image", streaming->image);
 	g_key_file_set_boolean(file, group, "Sound", streaming->sound);
-	g_key_file_set_integer(file, group, "SampleRateUSB", pspdisp_settings_sample_rate_hz(streaming->sample_rate_usb));
+	g_key_file_set_integer(file, group, "SampleRate", pspdisp_settings_sample_rate_hz(streaming->sample_rate));
 	g_key_file_set_string(file, group, "Control", streaming->control);
 }
 
@@ -410,7 +408,6 @@ void pspdisp_settings_write_streaming(GKeyFile *file, const char *group, const P
  */
 void pspdisp_settings_read(GKeyFile *file, PSPdispSettings *settings) {
 	pspdisp_settings_read_boolean(file, "General", "Enabled", &settings->enabled);
-	pspdisp_settings_read_boolean(file, "General", "USB", &settings->use_usb);
 	pspdisp_settings_read_boolean(file, "General", "HigherPriority", &settings->higher_priority);
 
 	pspdisp_settings_read_streaming(file, "Streaming", &settings->streaming);
@@ -429,7 +426,6 @@ void pspdisp_settings_read(GKeyFile *file, PSPdispSettings *settings) {
  */
 void pspdisp_settings_write(GKeyFile *file, const PSPdispSettings *settings) {
 	g_key_file_set_boolean(file, "General", "Enabled", settings->enabled);
-	g_key_file_set_boolean(file, "General", "USB", settings->use_usb);
 	g_key_file_set_boolean(file, "General", "HigherPriority", settings->higher_priority);
 
 	pspdisp_settings_write_streaming(file, "Streaming", &settings->streaming);
@@ -530,7 +526,7 @@ void pspdisp_settings_install_defaults(const char *dir) {
 			streaming.uncompressed = pspdisp_settings_default_presets[i].uncompressed;
 			streaming.update_interval = pspdisp_settings_default_presets[i].update_interval;
 			streaming.sound = pspdisp_settings_default_presets[i].sound;
-			streaming.sample_rate_usb = pspdisp_settings_default_presets[i].sample_rate_usb;
+			streaming.sample_rate = pspdisp_settings_default_presets[i].sample_rate;
 
 			g_key_file_set_string(file, "General", "Name", pspdisp_settings_default_presets[i].name);
 			pspdisp_settings_write_streaming(file, "Streaming", &streaming);

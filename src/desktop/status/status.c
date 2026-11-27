@@ -35,7 +35,7 @@
 typedef struct {
 	int64_t pid; // Process ID of the daemon
 	bool enabled; // If the daemon serves the PSPs (`[General] Enabled`)
-	bool usb; // If the USB mode works (the PSPs plugged are served)
+	bool usb_host; // If the USB of the computer is watched for the PSPs, otherwise none is served
 	bool connected; // If a PSP is served
 	int64_t connected_since; // When the PSP served connected, in seconds since 1970 (UTC)
 	uint32_t frames_per_second; // Frames sent to the PSP during the last second
@@ -74,7 +74,7 @@ GBytes *pspdisp_status_message_new(const PSPdispStatus *status) {
 
 	g_key_file_set_int64(file, "Status", "PID", status->pid);
 	g_key_file_set_boolean(file, "Status", "Enabled", status->enabled);
-	g_key_file_set_boolean(file, "Status", "USB", status->usb);
+	g_key_file_set_boolean(file, "Status", "USBHost", status->usb_host);
 	g_key_file_set_boolean(file, "Status", "Connected", status->connected);
 	g_key_file_set_int64(file, "Status", "ConnectedSince", status->connected_since);
 	g_key_file_set_integer(file, "Status", "FramesPerSecond", status->frames_per_second);
@@ -110,7 +110,7 @@ bool pspdisp_status_message_read(PSPdispStatus *status, const char *text, gsize 
 	if (loaded) {
 		status->pid = g_key_file_get_int64(file, "Status", "PID", NULL);
 		status->enabled = g_key_file_get_boolean(file, "Status", "Enabled", NULL);
-		status->usb = g_key_file_get_boolean(file, "Status", "USB", NULL);
+		status->usb_host = g_key_file_get_boolean(file, "Status", "USBHost", NULL);
 		status->connected = g_key_file_get_boolean(file, "Status", "Connected", NULL);
 		status->connected_since = g_key_file_get_int64(file, "Status", "ConnectedSince", NULL);
 		status->frames_per_second = g_key_file_get_integer(file, "Status", "FramesPerSecond", NULL);

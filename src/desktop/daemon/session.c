@@ -27,6 +27,7 @@
 #include <gio/gio.h>
 #include "../../shared.h"
 #include "../settings/settings.c"
+#include "../usb/usb.c"
 #include "../controller/controller.c"
 #include "./config.c"
 #include "./media.c"
@@ -37,15 +38,6 @@
 #define PSPDISP_DAEMON_SESSION_READ_TIMEOUT 2000 // Time to wait for a response of the PSP, in milliseconds
 
 static_assert(PSPDISP_DAEMON_IMAGE_UNCOMPRESSED_SIZE + PSPDISP_COM_AUDIO_CHUNK_2688_SIZE + sizeof(PSPdispComSettings) + PSPDISP_COM_NAME_SIZE * (PSPDISP_COM_MAX_DISPLAY_DEVICES + PSPDISP_COM_MAX_CONTROLS + PSPDISP_COM_MAX_PRESETS) <= PSPDISP_COM_MAX_FRAME_DATA_SIZE, "The biggest frame data must fit the PSP receive buffer");
-
-/**
- * @brief Link to the PSP, the transport of the session.
- */
-typedef struct {
-	bool (*write) (void *data, const void *buffer, uint32_t size); // Send the whole buffer, `false` on failure
-	bool (*read) (void *data, void *buffer, uint32_t size, uint32_t timeout); // Receive exactly `size` bytes within `timeout` milliseconds, `false` on failure
-	void *data; // The transport, given to `write` and `read`
-} PSPdispDaemonLink;
 
 /**
  * @brief Type of a function pointer to start or stop the capture of the desktop sound.
@@ -64,7 +56,8 @@ typedef bool (*PSPdispDaemonSoundHandler) (bool enabled, uint32_t sample_rate, u
  * @brief State of the session with the connected PSP.
  */
 typedef struct {
-	PSPdispDaemonLink *link; // The transport
+	PSPdispUSBDevice *device; // The PSP
+	GCancellable *cancellable; // Cancelled to stop the session, it also aborts the transfers
 	PSPdispDaemonSnapshotStore *snapshot_store; // Where the settings come from, and are saved to
 	PSPdispDaemonState *state; // What the daemon is doing, told to the desktop app
 	PSPdispDaemonMedia *media; // The frames and the sound waiting to be sent
@@ -123,10 +116,9 @@ uint32_t pspdisp_daemon_session_chunk_size(PSPdispComSampleRate sample_rate, uin
  * @param session The session.
  */
 void pspdisp_daemon_session_update_sound(PSPdispDaemonSession *session) {
-	PSPdispComSampleRate sample_rate = session->streaming_settings.sample_rate_usb;
-	uint32_t chunk_size = pspdisp_daemon_session_chunk_size(sample_rate, NULL);
+	uint32_t chunk_size = pspdisp_daemon_session_chunk_size(session->streaming_settings.sample_rate, NULL);
 
-	session->capturing = session->sound_handler(session->streaming_settings.sound, pspdisp_settings_sample_rate_hz(sample_rate), chunk_size, session->sound_data);
+	session->capturing = session->sound_handler(session->streaming_settings.sound, pspdisp_settings_sample_rate_hz(session->streaming_settings.sample_rate), chunk_size, session->sound_data);
 	pspdisp_daemon_state_set_sound(session->state, session->capturing);
 }
 
@@ -145,7 +137,7 @@ void pspdisp_daemon_session_build_com_settings(PSPdispDaemonSession *session) {
 		.screen_no_compression = streaming_settings->uncompressed,
 		.update_interval = streaming_settings->update_interval,
 		.sound_enabled = streaming_settings->sound,
-		.sound_sample_rate = streaming_settings->sample_rate_usb,
+		.sound_sample_rate = streaming_settings->sample_rate,
 		.control_index = control_index >= 0 ? control_index : 1, // A control file that's gone is none
 		.control_count = PSPDISP_DAEMON_SNAPSHOT_FIXED_CONTROLS + session->snapshot->controls->len,
 		.display_device_index = 0,
@@ -166,7 +158,7 @@ void pspdisp_daemon_session_build_com_settings(PSPdispDaemonSession *session) {
  * @param save If they're saved (when they come from the PSP), so the desktop app shows them.
  */
 void pspdisp_daemon_session_set_streaming_settings(PSPdispDaemonSession *session, const PSPdispSettingsStreaming *streaming_settings, bool save) {
-	bool sound_changed = streaming_settings->sound != session->streaming_settings.sound || streaming_settings->sample_rate_usb != session->streaming_settings.sample_rate_usb;
+	bool sound_changed = streaming_settings->sound != session->streaming_settings.sound || streaming_settings->sample_rate != session->streaming_settings.sample_rate;
 	PSPdispSettingsStreaming before = session->streaming_settings;
 
 	session->streaming_settings = *streaming_settings;
@@ -177,7 +169,7 @@ void pspdisp_daemon_session_set_streaming_settings(PSPdispDaemonSession *session
 	const PSPdispSettings *settings = &session->snapshot->settings;
 	g_message("Settings: quality %u%s, image %s, sound %s at %u Hz, update interval %u ms, control \"%s\"",
 	          settings->jpeg_quality[streaming_settings->quality], streaming_settings->uncompressed ? " (uncompressed)" : "",
-	          streaming_settings->image ? "on" : "off", streaming_settings->sound ? "on" : "off", pspdisp_settings_sample_rate_hz(streaming_settings->sample_rate_usb),
+	          streaming_settings->image ? "on" : "off", streaming_settings->sound ? "on" : "off", pspdisp_settings_sample_rate_hz(streaming_settings->sample_rate),
 	          settings->update_interval[streaming_settings->update_interval], streaming_settings->control);
 
 	// Only what changed, so what the desktop app changed meanwhile stays
@@ -226,7 +218,7 @@ void pspdisp_daemon_session_apply_com_settings(PSPdispDaemonSession *session, co
 			streaming_settings.update_interval = received->update_interval;
 
 		if (received->sound_sample_rate <= PSPDISP_COM_SAMPLE_RATE_44100)
-			streaming_settings.sample_rate_usb = received->sound_sample_rate;
+			streaming_settings.sample_rate = received->sound_sample_rate;
 
 		const char *control = pspdisp_daemon_snapshot_control_name(session->snapshot, received->control_index);
 		if (control != NULL && received->control_index != session->com_settings.control_index)
@@ -431,15 +423,15 @@ bool pspdisp_daemon_session_exchange(PSPdispDaemonSession *session, GBytes *chun
 		header.flags |= PSPDISP_COM_FLAG_ENABLE_OSK;
 
 	// The header, then the data, as two transfers (the PSP reads the header first, to know the size of the data)
-	if (!session->link->write(session->link->data, &header, sizeof(header))) return false;
-	if (data_size > 0 && !session->link->write(session->link->data, session->data, data_size)) return false;
+	if (!pspdisp_usb_write(session->device, &header, sizeof(header), session->cancellable)) return false;
+	if (data_size > 0 && !pspdisp_usb_write(session->device, session->data, data_size, session->cancellable)) return false;
 
 	pspdisp_daemon_state_frame(session->state, sizeof(header) + data_size);
 
 	// The response: its header and the communication settings, as one transfer
 	PSPdispComSettingsResponse response;
 
-	if (!session->link->read(session->link->data, &response, sizeof(response), PSPDISP_DAEMON_SESSION_READ_TIMEOUT)) return false;
+	if (!pspdisp_usb_read(session->device, &response, sizeof(response), PSPDISP_DAEMON_SESSION_READ_TIMEOUT, session->cancellable)) return false;
 
 	if (response.response.magic != PSPDISP_COM_HEADER_MAGIC) {
 		g_warning("%s(): the PSP answered without the magic (0x%08X)", __FUNCTION__, response.response.magic);
@@ -458,25 +450,26 @@ bool pspdisp_daemon_session_exchange(PSPdispDaemonSession *session, GBytes *chun
 }
 
 /**
- * @brief Run the session with a connected PSP, until the link fails or it's stopped.
+ * @brief Run the session with a connected PSP, until a transfer fails or it's stopped.
  *
  * It starts the sound capture as the settings ask, and stops it before returning, as it releases what the controls drive.
  *
- * @param link The transport to the PSP.
+ * @param device The PSP.
  * @param snapshot_store Where the settings come from, and are saved to.
  * @param state What the daemon is doing, told to the desktop app.
  * @param media The frames and the sound to send.
  * @param sound_handler Starts and stops the sound capture.
  * @param sound_data Given to the sound handler.
- * @param cancellable Cancelled to stop the session, it also aborts the transfers of the link.
+ * @param cancellable Cancelled to stop the session, it also aborts the transfers.
  * @return `true` if it was stopped, `false` if it failed.
  */
-bool pspdisp_daemon_session_run(PSPdispDaemonLink *link, PSPdispDaemonSnapshotStore *snapshot_store, PSPdispDaemonState *state, PSPdispDaemonMedia *media, PSPdispDaemonSoundHandler sound_handler, gpointer sound_data, GCancellable *cancellable) {
+bool pspdisp_daemon_session_run(PSPdispUSBDevice *device, PSPdispDaemonSnapshotStore *snapshot_store, PSPdispDaemonState *state, PSPdispDaemonMedia *media, PSPdispDaemonSoundHandler sound_handler, gpointer sound_data, GCancellable *cancellable) {
 	PSPdispDaemonImage *image = pspdisp_daemon_image_new();
 	if (image == NULL) return false;
 
 	PSPdispDaemonSession *session = g_new0(PSPdispDaemonSession, 1);
-	session->link = link;
+	session->device = device;
+	session->cancellable = cancellable;
 	session->snapshot_store = snapshot_store;
 	session->state = state;
 	session->media = media;
@@ -527,5 +520,5 @@ bool pspdisp_daemon_session_run(PSPdispDaemonLink *link, PSPdispDaemonSnapshotSt
 	pspdisp_daemon_snapshot_unref(session->snapshot);
 	pspdisp_daemon_image_destroy(session->image);
 	g_free(session);
-	return g_cancellable_is_cancelled(cancellable); // A transfer aborted by the stop fails the link too
+	return g_cancellable_is_cancelled(cancellable); // A transfer aborted by the stop fails too
 }

@@ -119,7 +119,7 @@ void pspdisp_daemon_state_frame(PSPdispDaemonState *state, uint32_t bytes) {
 }
 
 /**
- * @brief Tell the state if the daemon serves the PSPs, and how.
+ * @brief Tell the state if the settings enable the daemon.
  *
  * @param state The state.
  * @param enabled If the daemon serves the PSPs.
@@ -132,14 +132,14 @@ void pspdisp_daemon_state_set_enabled(PSPdispDaemonState *state, bool enabled) {
 }
 
 /**
- * @brief Tell the state if the USB mode works.
+ * @brief Tell the state if the USB of the computer is watched for the PSPs.
  *
  * @param state The state.
- * @param usb If the PSPs plugged are served.
+ * @param usb_host If it's watched.
  */
-void pspdisp_daemon_state_set_usb(PSPdispDaemonState *state, bool usb) {
+void pspdisp_daemon_state_set_usb_host(PSPdispDaemonState *state, bool usb_host) {
 	g_mutex_lock(&state->mutex);
-	state->status.usb = usb;
+	state->status.usb_host = usb_host;
 	g_mutex_unlock(&state->mutex);
 	pspdisp_daemon_state_changed(state);
 }

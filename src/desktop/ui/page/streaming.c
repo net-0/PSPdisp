@@ -111,15 +111,15 @@ void pspdisp_gtk_page_streaming_status(PSPdispUI *ui, PSPdispGtkPageStreaming *p
 	} else if (status->connected) {
 		GDateTime *since = g_date_time_new_from_unix_local(status->connected_since);
 		char *time = g_date_time_format(since, "%X");
-		state = g_markup_printf_escaped("<b>PSP connected</b> over USB, since %s, at %u frames per second.", time, status->frames_per_second);
+		state = g_markup_printf_escaped("<b>PSP connected</b> since %s, at %u frames per second.", time, status->frames_per_second);
 		g_free(time);
 		g_date_time_unref(since);
 	} else if (!status->enabled) {
 		state = g_strdup("<b>Not enabled</b>: the daemon runs, but serves no PSP.");
-	} else if (status->usb) {
-		state = g_strdup("<b>Waiting for a PSP</b>, plugged in USB mode.");
+	} else if (!status->usb_host) {
+		state = g_strdup("<b>No PSP can be served</b>: the daemon can't watch the USB of the computer.");
 	} else {
-		state = g_strdup("<b>Waiting</b>, but USB isn't enabled.");
+		state = g_strdup("<b>Waiting for a PSP</b> running the PSPdisp app.");
 	}
 
 	if (ui->running && status->control_error[0] != '\0')
@@ -230,15 +230,11 @@ GtkWidget *pspdisp_gtk_page_streaming_new(PSPdispUI *ui) {
 	gtk_box_append(GTK_BOX(enabled_row), enabled);
 	gtk_box_append(GTK_BOX(enabled_row), pspdisp_ui_component_field_new("Enabled: serve the PSPs"));
 
-	GtkWidget *connection = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
-	gtk_box_append(GTK_BOX(connection), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("USB"), PSPDISP_UI_BINDING_CHECK, "General", "USB", offsetof(PSPdispSettings, use_usb), NULL));
-
 	gtk_box_append(GTK_BOX(daemon), page->state);
 	gtk_box_append(GTK_BOX(daemon), page->detail);
 	gtk_box_append(GTK_BOX(daemon), page->start);
 	gtk_box_append(GTK_BOX(daemon), page->stop);
 	gtk_box_append(GTK_BOX(daemon), enabled_row);
-	gtk_box_append(GTK_BOX(daemon), connection);
 	gtk_box_append(GTK_BOX(daemon), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Higher process priority (may reduce stuttering)"), PSPDISP_UI_BINDING_CHECK, "General", "HigherPriority", offsetof(PSPdispSettings, higher_priority), NULL));
 	gtk_box_append(GTK_BOX(box), pspdisp_ui_component_groupbox_new("PSPdisp", daemon));
 	//////////////////////////////////////////////////////////////////
@@ -260,7 +256,7 @@ GtkWidget *pspdisp_gtk_page_streaming_new(PSPdispUI *ui) {
 	// The sound
 	GtkWidget *sound = pspdisp_ui_component_grid_new();
 	gtk_grid_attach(GTK_GRID(sound), pspdisp_ui_bind(ui, gtk_check_button_new_with_label("Stream the sound (the frames then follow its pace)"), PSPDISP_UI_BINDING_CHECK, "Streaming", "Sound", offsetof(PSPdispSettings, streaming.sound), NULL), 0, 0, 2, 1);
-	pspdisp_ui_component_grid_add_row(sound, 1, "Sample rate", pspdisp_ui_bind(ui, gtk_drop_down_new_from_strings(pspdisp_gtk_page_streaming_sample_rates), PSPDISP_UI_BINDING_VALUES, "Streaming", "SampleRateUSB", offsetof(PSPdispSettings, streaming.sample_rate_usb), pspdisp_settings_sample_rates));
+	pspdisp_ui_component_grid_add_row(sound, 1, "Sample rate", pspdisp_ui_bind(ui, gtk_drop_down_new_from_strings(pspdisp_gtk_page_streaming_sample_rates), PSPDISP_UI_BINDING_VALUES, "Streaming", "SampleRate", offsetof(PSPdispSettings, streaming.sample_rate), pspdisp_settings_sample_rates));
 	gtk_grid_attach(GTK_GRID(sound), pspdisp_ui_component_paragraph_new("While a PSP gets the sound, it appears as a sound output named after it (e.g. \"PSP-3001\"): choose it in the sound settings to play on the PSP."), 0, 2, 2, 1);
 	gtk_box_append(GTK_BOX(box), pspdisp_ui_component_groupbox_new("Sound", sound));
 	//////////////////////////////////////////////////////////////////

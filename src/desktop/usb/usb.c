@@ -7,7 +7,7 @@
  *****************************************************/
 
 /*
- * The USB link with a PSP running the PSPdisp app in USB mode.
+ * The USB link with a PSP running the PSPdisp app.
  *
  * The app runs its USB driver, which shows up as a Sony device with two bulk endpoints (0x02 to the PSP, 0x81 from it), as USBHostFS of PSPLink does.
  * The link waits for a PSP to be plugged and opens it, then the data goes through those endpoints as it is.
@@ -78,7 +78,7 @@ typedef struct {
 } PSPdispUSBDevice;
 
 /**
- * @brief Tell if a USB device is a PSP running the PSPdisp app in USB mode, from its IDs.
+ * @brief Tell if a USB device is a PSP running the PSPdisp app, from its IDs.
  *
  * @param vendor_id The vendor ID of the device.
  * @param product_id The product ID of the device.
@@ -505,7 +505,7 @@ bool pspdisp_usb_drain(PSPdispUSBDevice *device, GCancellable *cancellable) {
 }
 
 /**
- * @brief Wait for a PSP running the PSPdisp app in USB mode and open it.
+ * @brief Wait for a PSP running the PSPdisp app and open it.
  *
  * It tries the plugged PSPs, then sleeps until the system tells a plug or an unplug.
  * While a plugged PSP can't be opened, it's tried again every `PSPDISP_USB_RETRY_INTERVAL`.
