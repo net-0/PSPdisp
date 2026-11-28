@@ -110,21 +110,13 @@ char* unitSeconds[] = {" seconds"};
 char* unitPercent[] = {" %"};
 
 
-// Main menu
-menuEntry mainMenuSettings[] = {
-  { MENU_MAIN, "Start using USB mode", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuStartUsbModeCallback },
-  { MENU_MAIN, "Change Settings", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuSettingsCallback },
-  { MENU_MAIN, "Quit", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuQuitGameCallback }
-};
-
-
-// "Ingame" menu (while a communication mode is selected)
+// "Ingame" menu, opened with HOME while streaming
 menuEntry inGameMenuSettings[] = {
   { MENU_INGAME, "Resume", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuResumeCallback },
   { MENU_INGAME, "Toggle Onscreen Keyboard", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuKeyboardCallback },
   { MENU_INGAME, "Change Settings", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuSettingsCallback },
   { MENU_INGAME, "Change PC Settings", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuPcSettingsCallback },
-  { MENU_INGAME, "Quit to Main menu", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuQuitGameCallback }
+  { MENU_INGAME, "Quit", NULL, 0, 0, 0, 0, TYPE_BUTTON, NULL, MENU_INPUT_CLICK, menuQuitGameCallback }
 };
 
 
@@ -156,13 +148,6 @@ menuEntry usbPowerSaveSettings[] = {
 };
 
 
-// Autostart menu
-menuEntry autoStartSettings[] = {
-  { MENU_AUTOSTART, "Start USB mode on startup", &configAutoStart, 0, 0, 1, 1, TYPE_INTEGER_NAMED, optionsOnOff, MENU_INPUT_LR_SELECT, NULL },
-  { MENU_AUTOSTART, "Timeout before autostart", &configAutoTimeout, 10, 0, 3600, 1, TYPE_INTEGER_WITH_UNIT, unitSeconds, MENU_INPUT_LR_SELECT | MENU_INPUT_OSK, NULL }
-};
-
-
 // PC settings - Screen
 menuEntry pcSettingsScreen[] = {
   { MENU_PC_SCREEN, "Quality", (int*)&configPCSettings.settings.quality, PSPDISP_COM_QUALITY_MEDIUM, PSPDISP_COM_QUALITY_LOWEST, PSPDISP_COM_QUALITY_HIGHEST, 1, TYPE_INTEGER_NAMED, optionsQuality, MENU_INPUT_LR_SELECT, menuPcSettingsChangeCallback },
@@ -189,17 +174,15 @@ menuEntry pcSettingsMisc[] = {
 
 
 // Menu defintions
-menuProperties mainMenu = { MENU_MAIN, "Main Menu", NULL, mainMenuSettings, 3, MENU_NONE, MENU_NONE };
 menuProperties inGameMenu = { MENU_INGAME, "Menu", NULL, inGameMenuSettings, 5, MENU_NONE, MENU_NONE };
 
 menuProperties pcSettingsScreenMenu = { MENU_PC_SCREEN, "PC Settings - Screen", "1/3", pcSettingsScreen, 3, MENU_PC_MISC, MENU_PC_DISPLAY };
 menuProperties pcSettingsDisplayMenu = { MENU_PC_DISPLAY, "PC Settings - Display", "2/3", pcSettingsDisplay, 3, MENU_PC_SCREEN, MENU_PC_MISC };
 menuProperties pcSettingsMiscMenu = { MENU_PC_MISC, "PC Settings - Misc", "3/3", pcSettingsMisc, 4, MENU_PC_DISPLAY, MENU_PC_SCREEN };
 
-menuProperties generalMenu = { MENU_GENERAL, "General Settings", "1/4", generalSettings, 6, MENU_AUTOSTART, MENU_USB };
-menuProperties usbMenu = { MENU_USB, "USB Settings", "2/4", usbSettings, 2, MENU_GENERAL, MENU_USB_POWER_SAVING };
-menuProperties usbPowerSaveMenu = { MENU_USB_POWER_SAVING, "USB Power Save Settings", "3/4", usbPowerSaveSettings, 5, MENU_USB, MENU_AUTOSTART };
-menuProperties autoStartMenu = { MENU_AUTOSTART, "Autostart Settings", "4/4", autoStartSettings, 2, MENU_USB_POWER_SAVING, MENU_GENERAL };
+menuProperties generalMenu = { MENU_GENERAL, "General Settings", "1/3", generalSettings, 6, MENU_USB_POWER_SAVING, MENU_USB };
+menuProperties usbMenu = { MENU_USB, "USB Settings", "2/3", usbSettings, 2, MENU_GENERAL, MENU_USB_POWER_SAVING };
+menuProperties usbPowerSaveMenu = { MENU_USB_POWER_SAVING, "USB Power Save Settings", "3/3", usbPowerSaveSettings, 5, MENU_USB, MENU_GENERAL };
 
 
 
@@ -212,20 +195,16 @@ menuProperties autoStartMenu = { MENU_AUTOSTART, "Autostart Settings", "4/4", au
   menu ID.
   ---------------------------------------------------
   Returns the menu property, or in case of error
-  the main menu.
+  the ingame menu.
 */
 menuProperties* getMenuProperty(int menuId)
 {
   switch (menuId)
   {
-    case MENU_MAIN:
-      return &mainMenu;
     case MENU_INGAME:
       return &inGameMenu;
     case MENU_GENERAL:
       return &generalMenu;
-    case MENU_AUTOSTART:
-      return &autoStartMenu;
     case MENU_USB:
       return &usbMenu;
     case MENU_USB_POWER_SAVING:
@@ -237,7 +216,7 @@ menuProperties* getMenuProperty(int menuId)
     case MENU_PC_SCREEN:
       return &pcSettingsScreenMenu;
   }
-  return &mainMenu;
+  return &inGameMenu;
 }
 
 
@@ -293,9 +272,9 @@ void drawCaption(menuProperties* menuProperty, int selectionIndex)
 {
   unsigned int color = MENU_COLOR_CAPTION_HIGHLIGHTED;
 
-  if (menuProperty->menuId == MENU_MAIN)
+  if (menuProperty->menuId == MENU_INGAME)
   {
-    // Main menu
+    // Ingame menu, titled with the name and the version of the app
     intraFontSetStyle(sansSerifLarge, 1.0f, color, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, 0);
     intraFontSetStyle(sansSerifSmall, 1.0f, color, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, 0);
 
@@ -406,9 +385,6 @@ void drawOption(menuProperties* menuProperty, int optionIndex, int selectionInde
     return;
 
   offsetY *= MENU_OFFSET_OPTION_INCREMENT;
-
-  if (menuProperty->menuId == MENU_MAIN)
-    offsetY += MENU_OFFSET_OPTION_INCREMENT;
 
   // Caption
   if (menuProperty->menuEntries[optionIndex].settingType == TYPE_BUTTON)
@@ -530,17 +506,14 @@ void drawStatus(menuProperties* menuProperty, int selectionIndex)
     offsetX = 15 + floor(intraFontPrint(sansSerifSmall, offsetX, 260, "Default"));
   }
 
-  if (menuProperty->menuId != MENU_MAIN)
-  {
-    intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_RIGHT);
-    intraFontPrint(sansSerifSmall, 470, 260, "Back");
-    offsetX = intraFontMeasureText(sansSerifSmall, "Back");
+  intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_RIGHT);
+  intraFontPrint(sansSerifSmall, 470, 260, "Back");
+  offsetX = intraFontMeasureText(sansSerifSmall, "Back");
 
-    if (l_okButton == PSP_CTRL_CROSS)
-      drawGlyph(MENU_GLYPH_CIRCLE, 470 - 20 - offsetX, 248);
-    else
-      drawGlyph(MENU_GLYPH_CROSS, 470 - 20 - offsetX, 248);
-  }
+  if (l_okButton == PSP_CTRL_CROSS)
+    drawGlyph(MENU_GLYPH_CIRCLE, 470 - 20 - offsetX, 248);
+  else
+    drawGlyph(MENU_GLYPH_CROSS, 470 - 20 - offsetX, 248);
 }
 
 
@@ -730,9 +703,10 @@ void menuSetTimeFormat()
 /*
   menuLoop
   ---------------------------------------------------
-  Main menu processing loop.
+  Menu processing loop.
   ---------------------------------------------------
-  Return the next menu ID.
+  Returns MENU_CLOSE once the menu is closed, or
+  MENU_QUIT once "Quit" is chosen.
 */
 int menuLoop(int startMenuId)
 {
@@ -911,8 +885,7 @@ int menuLoop(int startMenuId)
       || buttonGotPressed(PSP_CTRL_HOME, controlData.Buttons, previousButtons))
     {
       // "Cancel" button was pressed
-      if (menuOption->menuId != MENU_MAIN)
-        return MENU_MAIN;
+      return MENU_CLOSE;
     }
     else if (buttonGotPressed(PSP_CTRL_TRIANGLE, controlData.Buttons, previousButtons))
     {
@@ -988,8 +961,7 @@ int menuLoop(int startMenuId)
 /*
   menuDrawPleaseWaitScreen
   ---------------------------------------------------
-  Draw the transition screen from a com mode to the
-  main menu.
+  Draw the screen shown while the app quits.
   ---------------------------------------------------
 */
 void menuDrawPleaseWaitScreen()
@@ -1003,58 +975,6 @@ void menuDrawPleaseWaitScreen()
 
   graphicFinishDrawing(true);
 }
-
-
-
-
-/*
-  menuDrawAutostartScreen
-  ---------------------------------------------------
-  Draw and handle the auto start screen.
-  ---------------------------------------------------
-  Returns the selected mode ID.
-*/
-int menuDrawAutostartScreen()
-{
-  int i;
-  for (i = configAutoTimeout * 10; i > 0; i--)
-  {
-    graphicDrawBackground(true, false);
-
-    graphicStartDrawing();
-
-    intraFontSetStyle(sansSerifLarge, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
-    intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
-
-    intraFontPrintf(sansSerifSmall, 240, 110, "Starting USB mode in %d seconds...", i / 10);
-
-    intraFontSetStyle(sansSerifSmall, 1.0f, MENU_COLOR_CAPTION, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_RIGHT);
-    intraFontPrint(sansSerifSmall, 470, 260, "Cancel");
-    int offsetX = intraFontMeasureText(sansSerifSmall, "Cancel");
-
-    menuSetOkButton();
-
-    if (l_okButton == PSP_CTRL_CROSS)
-      drawGlyph(MENU_GLYPH_CIRCLE, 470 - 20 - offsetX, 248);
-    else
-      drawGlyph(MENU_GLYPH_CROSS, 470 - 20 - offsetX, 248);
-
-    graphicFinishDrawing(true);
-
-    SceCtrlData controlData;
-    sceCtrlReadBufferPositive(&controlData, 1);
-
-    if (controlData.Buttons & l_cancelButton)
-      return MAIN_STATE_MENU;
-
-    sceKernelDelayThread(1000 * 100);
-  }
-
-  return MAIN_STATE_USB;
-}
-
-
-
 
 
 
@@ -1093,22 +1013,11 @@ int menuBrightnessCallback(int reason, void* data)
 
 
 
-int menuStartUsbModeCallback(int reason, void* data)
-{
-  if (reason == CALLBACK_BUTTON_PRESSED)
-  {
-    return MENU_USB;
-  }
-  else
-    return MENU_STAY;
-}
-
-
 int menuResumeCallback(int reason, void* data)
 {
   if (reason == CALLBACK_BUTTON_PRESSED)
   {
-    return MENU_USB;
+    return MENU_CLOSE;
   }
   else
     return MENU_STAY;
@@ -1186,9 +1095,7 @@ int menuChangeCpu(int reason, void* data)
   if (reason == CALLBACK_VALUE_CHANGED)
   {
     menuEntry* entry = (menuEntry*)data;
-
-    if (g_comMode == COM_MODE_USB)
-      powerSetClockSpeed(*entry->value);
+    powerSetClockSpeed(*entry->value);
   }
   return MENU_STAY;
 }
@@ -1220,7 +1127,7 @@ int menuKeyboardCallback(int reason, void* data)
   {
     g_oskDanzeffActive = !g_oskDanzeffActive;
 
-    return MENU_USB;
+    return MENU_CLOSE;
   }
   else
     return MENU_STAY;

@@ -16,8 +16,6 @@
 #include <string.h>
 #include "../shared.h"
 
-int configAutoStart;
-int configAutoTimeout;
 int configUsbSave;
 int configUsbSaveScreenBacklight;
 int configUsbSaveClearScreen;

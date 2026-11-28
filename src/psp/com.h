@@ -22,11 +22,7 @@
 
 #define COM_AUDIO_BUFFER_SIZE (10 * PSPDISP_COM_AUDIO_CHUNK_2688_SIZE) // 10 audio chunks of the biggest size, the most `g_audioCurrentBufferSize` gets
 
-#define COM_MODE_NONE -1
-#define COM_MODE_USB 0
 
-
-int g_comMode;
 unsigned char g_comImageReceiveBuffer[PSPDISP_COM_MAX_FRAME_DATA_SIZE];
 unsigned char g_comAudioReceiveBuffer[COM_AUDIO_BUFFER_SIZE];
 

@@ -38,10 +38,8 @@
 #define MENU_INPUT_CLICK 4
 
 // Menu IDs
-#define MENU_MAIN 0
 #define MENU_USB 2
 #define MENU_USB_POWER_SAVING 3
-#define MENU_AUTOSTART 4
 #define MENU_PC_MISC 6
 #define MENU_PC_DISPLAY 7
 #define MENU_PC_SCREEN 8
@@ -49,9 +47,10 @@
 #define MENU_GENERAL 10
 
 #define MENU_PROHIBIT_CHANGE 0
-#define MENU_STAY 1000
-#define MENU_QUIT 2000
+#define MENU_STAY 1000 // Result of a callback: the menu stays open
+#define MENU_QUIT 2000 // Result of a callback: the menu closes and the app quits
 #define MENU_NONE 3000
+#define MENU_CLOSE 4000 // Result of a callback: the menu closes
 
 // Button glyphs
 #define MENU_GLYPH_CROSS 0
@@ -140,10 +139,8 @@ bool decreaseValue(menuEntry* menuOption);
 int buttonGotPressed(unsigned int buttonCode, unsigned int currentButtons, unsigned int previousButtons);
 void drawGlyph(int glyph, int x, int y);
 void menuDrawPleaseWaitScreen();
-int menuDrawAutostartScreen();
 
 int menuBrightnessCallback(int reason, void* data);
-int menuStartUsbModeCallback(int reason, void* data);
 int menuResumeCallback(int reason, void* data);
 int menuSettingsCallback(int reason, void* data);
 int menuQuitGameCallback(int reason, void* data);

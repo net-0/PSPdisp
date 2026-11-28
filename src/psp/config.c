@@ -131,9 +131,6 @@ void configLoadConfiguration()
   configLoadInteger(file, "usbClockSpeed", &configUsbClockSpeed, 0, 0, 5);
   configLoadInteger(file, "usbMode", &configUsbMode, 1, 0, 1);
 
-  configLoadInteger(file, "autoStart", &configAutoStart, 0, 0, 1);
-  configLoadInteger(file, "autoTimeout", &configAutoTimeout, 10, 0, 3600);
-
   configLoadInteger(file, "brightness", &configBrightness, 100, 4, 100);
   configLoadInteger(file, "setBrightness", &configAutosetBrightness, 0, 0, 1);
   configLoadInteger(file, "buttonSwap", &configXOButtons, 0, 0, 2);
@@ -192,9 +189,6 @@ void configSaveConfiguration()
   configSaveInteger(file, "usbSaveDownClock", &configUsbSaveDownClock);
   configSaveInteger(file, "usbClockSpeed", &configUsbClockSpeed);
   configSaveInteger(file, "usbMode", &configUsbMode);
-
-  configSaveInteger(file, "autoStart", &configAutoStart);
-  configSaveInteger(file, "autoTimeout", &configAutoTimeout);
 
   configSaveInteger(file, "brightness", &configBrightness);
   configSaveInteger(file, "setBrightness", &configAutosetBrightness);

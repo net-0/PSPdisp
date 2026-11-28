@@ -150,10 +150,8 @@ SceUID setupCallbacks(void)
   Prepare, enter and shut down the com funcions.
   ---------------------------------------------------
 */
-int enterComLoop()
+void enterComLoop()
 {
-  g_comMode = COM_MODE_USB;
-
   // Start the menu thread
   sceKernelStartThread(l_menuThreadId, 0, NULL);
 
@@ -164,12 +162,10 @@ int enterComLoop()
   compressClearBuffers();
 
   // Switch to the configured clock speed
-  powerSetClockSpeedByCurrentMode();
+  powerSetClockSpeed(configUsbClockSpeed);
 
   // ** Enter the USB mode
   usbEnterLoop();
-
-  g_comMode = COM_MODE_NONE;
 
   // Reset the cpu clock
   powerSetDefaultClockSpeed();
@@ -183,8 +179,6 @@ int enterComLoop()
 
   // Shutdown the audio functions
   audioTerm();
-
-  return MAIN_STATE_MENU;
 }
 
 
@@ -303,31 +297,9 @@ int main(int argc, char *argv[])
 
   // Set misc variables
   g_msgActive = g_oskActive = false;
-  g_comMode = COM_MODE_NONE;
 
-  // Enter main loop
-  int mainState = MAIN_STATE_MENU;
-  bool mainLoopRunning = true;
-
-  // Show autostart screen if necessary
-  if (configAutoStart)
-    mainState = menuDrawAutostartScreen();
-
-  while (mainLoopRunning)
-  {
-    switch (mainState)
-    {
-      case MAIN_STATE_MENU:
-        mainState = menuLoop(MENU_MAIN);
-        break;
-      case MAIN_STATE_USB:
-        mainState = enterComLoop();
-        break;
-      case MENU_QUIT:
-        mainLoopRunning = false;
-        break;
-    }
-  }
+  // Stream until "Quit" is chosen in the menu, or the USB driver can't start
+  enterComLoop();
 
   compressTerm();
 
