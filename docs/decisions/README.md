@@ -1,0 +1,12 @@
+# Decisions
+
+Below are the decision records of PSPdisp: why it's built the way it is, one decision per file, in the order they were made.
+They follow [MADR](https://adr.github.io/madr/) (Markdown Architectural Decision Records), and more about decision records in general is at [adr.github.io](https://adr.github.io/).
+
+A decision isn't rewritten: when it changes, a new one supersedes it, and the status of the old one says so (e.g. `superseded by ADR-0009`).
+
+For a new one, copy the [MADR template](https://adr.github.io/madr/) to the next number, as `NNNN-title-with-dashes.md`, and add it to the table below.
+
+| # | Decision | Status | Date |
+|---|---|---|---|
+| 0001 | [Desktop app in C and GTK, to support Linux](0001-desktop-app-in-c-and-gtk-to-support-linux.md) | accepted | 2026-10-31 |
