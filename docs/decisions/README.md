@@ -10,3 +10,4 @@ For a new one, copy the [MADR template](https://adr.github.io/madr/) to the next
 | # | Decision | Status | Date |
 |---|---|---|---|
 | 0001 | [Desktop app in C and GTK, to support Linux](0001-desktop-app-in-c-and-gtk-to-support-linux.md) | accepted | 2026-10-31 |
+| 0002 | [Virtual display for Linux and Windows 10+](0002-virtual-display-for-linux-and-windows-10.md) | accepted | 2026-10-31 |
