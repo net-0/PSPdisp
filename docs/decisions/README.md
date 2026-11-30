@@ -12,3 +12,4 @@ For a new one, copy the [MADR template](https://adr.github.io/madr/) to the next
 | 0001 | [Desktop app in C and GTK, to support Linux](0001-desktop-app-in-c-and-gtk-to-support-linux.md) | accepted | 2026-10-31 |
 | 0002 | [Virtual display for Linux and Windows 10+](0002-virtual-display-for-linux-and-windows-10.md) | accepted | 2026-10-31 |
 | 0003 | [Native packages per OS](0003-native-packages-per-os.md) | accepted | 2026-11-15 |
+| 0004 | [DualShock 4 gamepad](0004-dualshock-4-gamepad.md) | accepted | 2026-11-16 |
