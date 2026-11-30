@@ -15,3 +15,4 @@ For a new one, copy the [MADR template](https://adr.github.io/madr/) to the next
 | 0004 | [DualShock 4 gamepad](0004-dualshock-4-gamepad.md) | accepted | 2026-11-16 |
 | 0005 | [USB driver of the PSP app, with nothing to install on Windows](0005-usb-driver-of-the-psp-app-with-nothing-to-install-on-windows.md) | accepted | 2026-11-22 |
 | 0006 | [PSP as a plain second display, arranged by the OS](0006-psp-as-a-plain-second-display-arranged-by-the-os.md) | accepted | 2026-11-22 |
+| 0007 | [USB-only transport](0007-usb-only-transport.md) | accepted | 2026-11-27 |
