@@ -23,7 +23,6 @@
 #include "graphic.h"
 #include "menu.h"
 #include "usb.h"
-#include "wlan.h"
 #include "compress.h"
 #include "msgdlg.h"
 #include "kernel/kernel.h"
@@ -40,7 +39,6 @@
 #include "power.c"
 #include "usb.c"
 #include "utils.c"
-#include "wlan.c"
 
 
 
@@ -152,10 +150,8 @@ SceUID setupCallbacks(void)
   Prepare, enter and shut down the com funcions.
   ---------------------------------------------------
 */
-int enterComLoop(int mode)
+void enterComLoop()
 {
-  g_comMode = mode;
-
   // Start the menu thread
   sceKernelStartThread(l_menuThreadId, 0, NULL);
 
@@ -166,21 +162,10 @@ int enterComLoop(int mode)
   compressClearBuffers();
 
   // Switch to the configured clock speed
-  powerSetClockSpeedByCurrentMode();
+  powerSetClockSpeed(configUsbClockSpeed);
 
-  // ** Enter the requested mode
-  if (g_comMode == COM_MODE_USB)
-  {
-    // USB mode
-    usbEnterLoop();
-  }
-  else
-  {
-    // WLAN mode
-    netStartWlanConnection();
-  }
-
-  g_comMode = COM_MODE_NONE;
+  // ** Enter the USB mode
+  usbEnterLoop();
 
   // Reset the cpu clock
   powerSetDefaultClockSpeed();
@@ -194,8 +179,6 @@ int enterComLoop(int mode)
 
   // Shutdown the audio functions
   audioTerm();
-
-  return MAIN_STATE_MENU;
 }
 
 
@@ -237,7 +220,7 @@ void menuThread(SceSize args, void *argp)
           i++;
           sceKernelDelayThread(100 * 1000);
           // Probably the usb cable is still plugged in and blocking, just kill the usb connection
-          if ((g_comMode == COM_MODE_USB) && (i == 20))
+          if (i == 20)
           {
             usbDeactivate();
           }
@@ -313,35 +296,10 @@ int main(int argc, char *argv[])
   l_menuThreadId = sceKernelCreateThread("menuThread", (SceKernelThreadEntry)menuThread, 0x18, 0x10000, PSP_THREAD_ATTR_USER, 0);
 
   // Set misc variables
-  g_msgActive = g_oskActive = g_netDialogActive = false;
-  g_comMode = COM_MODE_NONE;
+  g_msgActive = g_oskActive = false;
 
-  // Enter main loop
-  int mainState = MAIN_STATE_MENU;
-  bool mainLoopRunning = true;
-
-  // Show autostart screen if necessary
-  if (configAutoMode != 0)
-    mainState = menuDrawAutostartScreen();
-
-  while (mainLoopRunning)
-  {
-    switch (mainState)
-    {
-      case MAIN_STATE_MENU:
-        mainState = menuLoop(MENU_MAIN);
-        break;
-      case MAIN_STATE_USB:
-        mainState = enterComLoop(COM_MODE_USB);
-        break;
-      case MAIN_STATE_WLAN:
-        mainState = enterComLoop(COM_MODE_WLAN);
-        break;
-      case MENU_QUIT:
-        mainLoopRunning = false;
-        break;
-    }
-  }
+  // Stream until "Quit" is chosen in the menu, or the USB driver can't start
+  enterComLoop();
 
   compressTerm();
 

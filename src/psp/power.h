@@ -29,7 +29,6 @@ void powerSetBrightness(int brightness);
 void powerSetDefaultClockSpeed();
 void powerEnablePowerSaveMode(bool savePower);
 void powerInit();
-bool powerSetClockSpeedByCurrentMode();
 bool powerSetClockSpeed(int speedOption);
 void powerIdleThread(SceSize args, void *argp);
 void powerEnablePowerSaveMode(bool savePower);

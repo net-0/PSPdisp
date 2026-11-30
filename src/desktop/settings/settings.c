@@ -36,7 +36,7 @@
 #else
 	#include <io.h>
 	#include <windef.h>
-	#include <fileapi.h> // Only the file API, as a <windows.h> here would come before the <winsock2.h> of the "WLAN" page of the desktop app
+	#include <fileapi.h>
 #endif
 
 // PSPDISP_VERSION: version of the desktop app and the daemon (given by the build)
@@ -52,9 +52,6 @@
 // The help of the environment variable of the folder of the settings, a line for the environment variables section of `--help` (see `pspdisp_settings_dir_resolve()`)
 #define PSPDISP_SETTINGS_ENVIRONMENT_HELP "  XDG_CONFIG_HOME          Folder of the settings of the user (default: ~/.config on Unix, C:\\Users\\<user>\\AppData\\Local on Windows)\n"
 
-#define PSPDISP_SETTINGS_PASSWORD_SIZE 32 // Max characters of the WLAN password, as the PSP sends it
-#define PSPDISP_SETTINGS_MAX_PORT_OFFSET 9 // Max port offset of the WLAN mode, as the PSP sets it
-
 #define PSPDISP_SETTINGS_CONTROL_GAMEPAD "Gamepad" // Control: a virtual gamepad (see `controller.c`)
 #define PSPDISP_SETTINGS_CONTROL_NONE    "None"    // Control: nothing
 
@@ -67,8 +64,7 @@ typedef struct {
 	PSPdispComUpdateInterval update_interval; // Pause after each frame, without sound
 	bool image; // If the display is streamed, otherwise only the sound
 	bool sound; // If the sound is streamed
-	PSPdispComSampleRate sample_rate_usb; // Sample rate of the sound over USB
-	PSPdispComSampleRate sample_rate_wlan; // Sample rate of the sound over WLAN, which carries less
+	PSPdispComSampleRate sample_rate; // Sample rate of the sound
 	char control[PSPDISP_COM_NAME_SIZE]; // What the PSP controls drive: `PSPDISP_SETTINGS_CONTROL_GAMEPAD`, `PSPDISP_SETTINGS_CONTROL_NONE`, or the name of a control file
 } PSPdispSettingsStreaming;
 
@@ -79,17 +75,10 @@ typedef struct {
  */
 typedef struct {
 	bool enabled; // If the daemon serves the PSPs ("Enabled" of the old desktop app)
-	bool use_usb; // If the PSPs plugged in USB mode are served
-	bool use_wlan; // If the PSPs connecting in WLAN mode are served
 	bool higher_priority; // If the daemon runs with a higher priority than the other programs, so the streaming stutters less ("Higher process priority" of the old desktop app)
 	PSPdispSettingsStreaming streaming; // The streaming settings
 	uint32_t jpeg_quality[PSPDISP_COM_QUALITY_HIGHEST + 1]; // JPEG quality (1 to 100) of each quality level
 	uint32_t update_interval[PSPDISP_COM_UPDATE_INTERVAL_LONGEST + 1]; // Pause in milliseconds of each update interval (the continuous one is always 0)
-	char wlan_password[PSPDISP_SETTINGS_PASSWORD_SIZE + 1]; // Password set on the PSP, for the WLAN mode (`""` for none)
-	uint32_t wlan_port_offset; // Port offset set on the PSP, for the WLAN mode (0 to `PSPDISP_SETTINGS_MAX_PORT_OFFSET`)
-	bool notify_server_started; // If the desktop app notifies when the WLAN server starts
-	bool notify_connected; // If the desktop app notifies when a PSP connects over WLAN
-	bool notify_disconnected; // If the desktop app notifies when a PSP disconnects from WLAN
 } PSPdispSettings;
 
 /**
@@ -168,14 +157,13 @@ const struct {
 	bool uncompressed;
 	PSPdispComUpdateInterval update_interval;
 	bool sound;
-	PSPdispComSampleRate sample_rate_usb;
-	PSPdispComSampleRate sample_rate_wlan;
+	PSPdispComSampleRate sample_rate;
 } pspdisp_settings_default_presets[] = {
-	{ "1-balanced.preset", "Balanced", PSPDISP_COM_QUALITY_MEDIUM, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050, PSPDISP_COM_SAMPLE_RATE_11025 },
-	{ "2-sharp.preset", "Sharp image", PSPDISP_COM_QUALITY_HIGHEST, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050, PSPDISP_COM_SAMPLE_RATE_11025 },
-	{ "3-smooth.preset", "Smooth motion", PSPDISP_COM_QUALITY_LOW, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_44100, PSPDISP_COM_SAMPLE_RATE_11025 },
-	{ "4-uncompressed.preset", "Uncompressed, no sound", PSPDISP_COM_QUALITY_HIGHEST, true, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, false, PSPDISP_COM_SAMPLE_RATE_22050, PSPDISP_COM_SAMPLE_RATE_11025 },
-	{ "5-low-bandwidth.preset", "Low bandwidth", PSPDISP_COM_QUALITY_LOWEST, false, PSPDISP_COM_UPDATE_INTERVAL_MEDIUM, true, PSPDISP_COM_SAMPLE_RATE_11025, PSPDISP_COM_SAMPLE_RATE_11025 },
+	{ "1-balanced.preset", "Balanced", PSPDISP_COM_QUALITY_MEDIUM, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050 },
+	{ "2-sharp.preset", "Sharp image", PSPDISP_COM_QUALITY_HIGHEST, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_22050 },
+	{ "3-smooth.preset", "Smooth motion", PSPDISP_COM_QUALITY_LOW, false, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, true, PSPDISP_COM_SAMPLE_RATE_44100 },
+	{ "4-uncompressed.preset", "Uncompressed, no sound", PSPDISP_COM_QUALITY_HIGHEST, true, PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS, false, PSPDISP_COM_SAMPLE_RATE_22050 },
+	{ "5-low-bandwidth.preset", "Low bandwidth", PSPDISP_COM_QUALITY_LOWEST, false, PSPDISP_COM_UPDATE_INTERVAL_MEDIUM, true, PSPDISP_COM_SAMPLE_RATE_11025 },
 };
 
 /**
@@ -189,28 +177,22 @@ void pspdisp_settings_streaming_defaults(PSPdispSettingsStreaming *streaming) {
 		.update_interval = PSPDISP_COM_UPDATE_INTERVAL_CONTINUOUS,
 		.image = true,
 		.sound = true,
-		.sample_rate_usb = PSPDISP_COM_SAMPLE_RATE_22050,
-		.sample_rate_wlan = PSPDISP_COM_SAMPLE_RATE_11025,
+		.sample_rate = PSPDISP_COM_SAMPLE_RATE_22050,
 	};
 	g_strlcpy(streaming->control, PSPDISP_SETTINGS_CONTROL_GAMEPAD, sizeof(streaming->control));
 }
 
 /**
- * @brief Set the default settings, as the old desktop app (USB and WLAN, no password).
+ * @brief Set the default settings, as the old desktop app.
  *
  * @param settings Where to set them.
  */
 void pspdisp_settings_defaults(PSPdispSettings *settings) {
 	*settings = (PSPdispSettings) {
 		.enabled = true,
-		.use_usb = true,
-		.use_wlan = true,
 		.higher_priority = true,
 		.jpeg_quality = { [PSPDISP_COM_QUALITY_LOWEST] = 10, [PSPDISP_COM_QUALITY_LOW] = 20, [PSPDISP_COM_QUALITY_MEDIUM] = 30, [PSPDISP_COM_QUALITY_HIGH] = 50, [PSPDISP_COM_QUALITY_HIGHEST] = 80 },
 		.update_interval = { [PSPDISP_COM_UPDATE_INTERVAL_SHORTEST] = 30, [PSPDISP_COM_UPDATE_INTERVAL_SHORT] = 40, [PSPDISP_COM_UPDATE_INTERVAL_MEDIUM] = 50, [PSPDISP_COM_UPDATE_INTERVAL_LONG] = 100, [PSPDISP_COM_UPDATE_INTERVAL_LONGEST] = 200 },
-		.notify_server_started = true,
-		.notify_connected = true,
-		.notify_disconnected = true,
 	};
 	pspdisp_settings_streaming_defaults(&settings->streaming);
 }
@@ -224,7 +206,7 @@ void pspdisp_settings_defaults(PSPdispSettings *settings) {
  */
 bool pspdisp_settings_streaming_equal(const PSPdispSettingsStreaming *a, const PSPdispSettingsStreaming *b) {
 	return a->quality == b->quality && a->uncompressed == b->uncompressed && a->update_interval == b->update_interval
-		&& a->image == b->image && a->sound == b->sound && a->sample_rate_usb == b->sample_rate_usb && a->sample_rate_wlan == b->sample_rate_wlan
+		&& a->image == b->image && a->sound == b->sound && a->sample_rate == b->sample_rate
 		&& strcmp(a->control, b->control) == 0;
 }
 
@@ -236,10 +218,8 @@ bool pspdisp_settings_streaming_equal(const PSPdispSettingsStreaming *a, const P
  * @return `true` if they're the same.
  */
 bool pspdisp_settings_equal(const PSPdispSettings *a, const PSPdispSettings *b) {
-	return a->enabled == b->enabled && a->use_usb == b->use_usb && a->use_wlan == b->use_wlan && a->higher_priority == b->higher_priority && pspdisp_settings_streaming_equal(&a->streaming, &b->streaming)
-		&& memcmp(a->jpeg_quality, b->jpeg_quality, sizeof(a->jpeg_quality)) == 0 && memcmp(a->update_interval, b->update_interval, sizeof(a->update_interval)) == 0
-		&& strcmp(a->wlan_password, b->wlan_password) == 0 && a->wlan_port_offset == b->wlan_port_offset
-		&& a->notify_server_started == b->notify_server_started && a->notify_connected == b->notify_connected && a->notify_disconnected == b->notify_disconnected;
+	return a->enabled == b->enabled && a->higher_priority == b->higher_priority && pspdisp_settings_streaming_equal(&a->streaming, &b->streaming)
+		&& memcmp(a->jpeg_quality, b->jpeg_quality, sizeof(a->jpeg_quality)) == 0 && memcmp(a->update_interval, b->update_interval, sizeof(a->update_interval)) == 0;
 }
 
 /**
@@ -393,13 +373,9 @@ void pspdisp_settings_read_streaming(GKeyFile *file, const char *group, PSPdispS
 	pspdisp_settings_read_name(file, group, "UpdateInterval", pspdisp_settings_update_interval_names, G_N_ELEMENTS(pspdisp_settings_update_interval_names), &value);
 	streaming->update_interval = value;
 
-	value = streaming->sample_rate_usb;
-	pspdisp_settings_read_value(file, group, "SampleRateUSB", pspdisp_settings_sample_rates, G_N_ELEMENTS(pspdisp_settings_sample_rates), &value);
-	streaming->sample_rate_usb = value;
-
-	value = streaming->sample_rate_wlan;
-	pspdisp_settings_read_value(file, group, "SampleRateWLAN", pspdisp_settings_sample_rates, G_N_ELEMENTS(pspdisp_settings_sample_rates), &value);
-	streaming->sample_rate_wlan = value;
+	value = streaming->sample_rate;
+	pspdisp_settings_read_value(file, group, "SampleRate", pspdisp_settings_sample_rates, G_N_ELEMENTS(pspdisp_settings_sample_rates), &value);
+	streaming->sample_rate = value;
 
 	pspdisp_settings_read_boolean(file, group, "Uncompressed", &streaming->uncompressed);
 	pspdisp_settings_read_boolean(file, group, "Image", &streaming->image);
@@ -420,8 +396,7 @@ void pspdisp_settings_write_streaming(GKeyFile *file, const char *group, const P
 	g_key_file_set_string(file, group, "UpdateInterval", pspdisp_settings_update_interval_names[MIN(streaming->update_interval, PSPDISP_COM_UPDATE_INTERVAL_LONGEST)]);
 	g_key_file_set_boolean(file, group, "Image", streaming->image);
 	g_key_file_set_boolean(file, group, "Sound", streaming->sound);
-	g_key_file_set_integer(file, group, "SampleRateUSB", pspdisp_settings_sample_rate_hz(streaming->sample_rate_usb));
-	g_key_file_set_integer(file, group, "SampleRateWLAN", pspdisp_settings_sample_rate_hz(streaming->sample_rate_wlan));
+	g_key_file_set_integer(file, group, "SampleRate", pspdisp_settings_sample_rate_hz(streaming->sample_rate));
 	g_key_file_set_string(file, group, "Control", streaming->control);
 }
 
@@ -433,8 +408,6 @@ void pspdisp_settings_write_streaming(GKeyFile *file, const char *group, const P
  */
 void pspdisp_settings_read(GKeyFile *file, PSPdispSettings *settings) {
 	pspdisp_settings_read_boolean(file, "General", "Enabled", &settings->enabled);
-	pspdisp_settings_read_boolean(file, "General", "USB", &settings->use_usb);
-	pspdisp_settings_read_boolean(file, "General", "WLAN", &settings->use_wlan);
 	pspdisp_settings_read_boolean(file, "General", "HigherPriority", &settings->higher_priority);
 
 	pspdisp_settings_read_streaming(file, "Streaming", &settings->streaming);
@@ -443,12 +416,6 @@ void pspdisp_settings_read(GKeyFile *file, PSPdispSettings *settings) {
 		pspdisp_settings_read_integer(file, "Quality", pspdisp_settings_quality_names[i], 1, 100, &settings->jpeg_quality[i]);
 	for (size_t i = PSPDISP_COM_UPDATE_INTERVAL_SHORTEST; i < G_N_ELEMENTS(settings->update_interval); i++)
 		pspdisp_settings_read_integer(file, "UpdateInterval", pspdisp_settings_update_interval_names[i], 0, 10000, &settings->update_interval[i]);
-
-	pspdisp_settings_read_string(file, "WLAN", "Password", settings->wlan_password, sizeof(settings->wlan_password));
-	pspdisp_settings_read_integer(file, "WLAN", "PortOffset", 0, PSPDISP_SETTINGS_MAX_PORT_OFFSET, &settings->wlan_port_offset);
-	pspdisp_settings_read_boolean(file, "WLAN", "NotifyServerStarted", &settings->notify_server_started);
-	pspdisp_settings_read_boolean(file, "WLAN", "NotifyConnected", &settings->notify_connected);
-	pspdisp_settings_read_boolean(file, "WLAN", "NotifyDisconnected", &settings->notify_disconnected);
 }
 
 /**
@@ -459,8 +426,6 @@ void pspdisp_settings_read(GKeyFile *file, PSPdispSettings *settings) {
  */
 void pspdisp_settings_write(GKeyFile *file, const PSPdispSettings *settings) {
 	g_key_file_set_boolean(file, "General", "Enabled", settings->enabled);
-	g_key_file_set_boolean(file, "General", "USB", settings->use_usb);
-	g_key_file_set_boolean(file, "General", "WLAN", settings->use_wlan);
 	g_key_file_set_boolean(file, "General", "HigherPriority", settings->higher_priority);
 
 	pspdisp_settings_write_streaming(file, "Streaming", &settings->streaming);
@@ -469,12 +434,6 @@ void pspdisp_settings_write(GKeyFile *file, const PSPdispSettings *settings) {
 		g_key_file_set_integer(file, "Quality", pspdisp_settings_quality_names[i], settings->jpeg_quality[i]);
 	for (size_t i = PSPDISP_COM_UPDATE_INTERVAL_SHORTEST; i < G_N_ELEMENTS(settings->update_interval); i++)
 		g_key_file_set_integer(file, "UpdateInterval", pspdisp_settings_update_interval_names[i], settings->update_interval[i]);
-
-	g_key_file_set_string(file, "WLAN", "Password", settings->wlan_password);
-	g_key_file_set_integer(file, "WLAN", "PortOffset", settings->wlan_port_offset);
-	g_key_file_set_boolean(file, "WLAN", "NotifyServerStarted", settings->notify_server_started);
-	g_key_file_set_boolean(file, "WLAN", "NotifyConnected", settings->notify_connected);
-	g_key_file_set_boolean(file, "WLAN", "NotifyDisconnected", settings->notify_disconnected);
 }
 
 /**
@@ -567,8 +526,7 @@ void pspdisp_settings_install_defaults(const char *dir) {
 			streaming.uncompressed = pspdisp_settings_default_presets[i].uncompressed;
 			streaming.update_interval = pspdisp_settings_default_presets[i].update_interval;
 			streaming.sound = pspdisp_settings_default_presets[i].sound;
-			streaming.sample_rate_usb = pspdisp_settings_default_presets[i].sample_rate_usb;
-			streaming.sample_rate_wlan = pspdisp_settings_default_presets[i].sample_rate_wlan;
+			streaming.sample_rate = pspdisp_settings_default_presets[i].sample_rate;
 
 			g_key_file_set_string(file, "General", "Name", pspdisp_settings_default_presets[i].name);
 			pspdisp_settings_write_streaming(file, "Streaming", &streaming);

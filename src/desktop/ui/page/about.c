@@ -17,7 +17,7 @@
  * @brief The labels of the status of the "About" page, updated about every second.
  */
 typedef struct {
-	GtkWidget *connection; // How the PSP is connected
+	GtkWidget *connection; // If a PSP is connected
 	GtkWidget *fps; // Frames per second
 	GtkWidget *frame_size; // Average frame size
 	GtkWidget *total_frames; // Total frames sent
@@ -80,7 +80,7 @@ void pspdisp_gtk_page_about_status(PSPdispUI *ui, PSPdispGtkPageAbout *page) {
 	const PSPdispStatus *status = &ui->status;
 	bool connected = ui->running && status->connected;
 
-	gtk_label_set_text(GTK_LABEL(page->connection), !ui->running ? "The daemon isn't running" : connected ? status->connected_via : "No PSP connected");
+	gtk_label_set_text(GTK_LABEL(page->connection), !ui->running ? "The daemon isn't running" : connected ? "PSP connected" : "No PSP connected");
 
 	char *fps = g_strdup_printf("%u", connected ? status->frames_per_second : 0);
 	char *frame_size = pspdisp_ui_size_text(connected && status->frames_per_second > 0 ? status->bytes_per_second / status->frames_per_second : 0);
@@ -119,7 +119,7 @@ GtkWidget *pspdisp_gtk_page_about_status_row(GtkWidget *grid, int row, const cha
 }
 
 /**
- * @brief Make the status of the page: how the PSP is connected and how fast it streams, as the daemon tells it.
+ * @brief Make the status of the page: if a PSP is connected and how fast it streams, as the daemon tells it.
  *
  * The totals are the ones of the PSP connected.
  *

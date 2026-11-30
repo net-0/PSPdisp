@@ -140,9 +140,9 @@ typedef enum: uint8_t {
 } PSPdispRegion;
 
 /*
- * Communication protocol between the desktop and the PSP, over USB or WLAN.
+ * Communication protocol between the desktop and the PSP, over USB.
  *
- * For each frame, the desktop sends a `PSPdispComFrameHeader` followed by its data (see its description), and the PSP answers with a `PSPdispComResponseHeader` or a `PSPdispComSettingsResponse`.
+ * For each frame, the desktop sends a `PSPdispComFrameHeader` followed by its data (see its description), and the PSP answers with a `PSPdispComSettingsResponse`.
  * The settings are the desktop options that the PSP shows and changes on its "PC Settings" menu.
  *
  * DEPRECATED: every definition of this section is going to be replaced soon by a simpler protocol, easier to maintain, so don't build anything new on them.
@@ -168,7 +168,7 @@ typedef enum: uint8_t {
 typedef enum: uint32_t {
 	PSPDISP_COM_FLAG_CONTAINS_IMAGE_DATA      = 0b00000000000000000000000000000001, // Frame: an image follows the header (`image_size` bytes)
 	PSPDISP_COM_FLAG_CONTAINS_AUDIO_DATA      = 0b00000000000000000000000000000010, // Frame: an audio chunk follows the image (see `PSPDISP_COM_FLAG_AUDIO_CHUNK_2240` and `PSPDISP_COM_FLAG_AUDIO_CHUNK_2688`)
-	PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA   = 0b00000000000000000000000000000100, // Frame: the settings follow the audio (`settings_size` bytes), response: it's a `PSPdispComSettingsResponse` with settings changed on the PSP
+	PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA   = 0b00000000000000000000000000000100, // Frame: the settings follow the audio (`settings_size` bytes), response: the settings changed on the PSP
 	PSPDISP_COM_FLAG_ENABLE_OSK               = 0b00000000000000000000000000001000, // Frame: the PSP may open its on-screen keyboard (Danzeff) with the Select button
 	PSPDISP_COM_FLAG_IMAGE_IS_JPEG            = 0b00000000000000000000000000010000, // Frame: the image is a JPEG
 	PSPDISP_COM_FLAG_IMAGE_IS_UNCOMPRESSED    = 0b00000000000000000000000001000000, // Frame: the image is uncompressed, 24 bpp in B,G,R order with the rows bottom-up (a Windows bitmap without its headers)
@@ -258,9 +258,7 @@ typedef struct {
 static_assert(sizeof(PSPdispComFrameHeader) == 16, "A frame header must be 16 bytes");
 
 /**
- * @brief Header of a response, sent by the PSP to the desktop after each frame, with the state of its controls.
- *
- * It's sent alone, or as part of a `PSPdispComSettingsResponse`.
+ * @brief Header of a response, with the state of the PSP controls, the start of a `PSPdispComSettingsResponse`.
  */
 typedef struct {
 	uint32_t magic;   // Always `PSPDISP_COM_HEADER_MAGIC`
@@ -273,10 +271,9 @@ typedef struct {
 static_assert(sizeof(PSPdispComResponseHeader) == 14, "A response header must be 14 bytes");
 
 /**
- * @brief Response with the settings of the PSP, instead of a plain `PSPdispComResponseHeader`.
+ * @brief Response of the PSP to each frame, with the state of its controls and its settings.
  *
- * In USB mode it's sent after every frame, in WLAN mode only when the settings changed on the PSP.
- * The settings changed when `PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA` is in the flags of the response.
+ * The settings changed on the PSP when `PSPDISP_COM_FLAG_CONTAINS_SETTINGS_DATA` is in the flags of the response.
  */
 typedef struct {
 	PSPdispComResponseHeader response; // The response header

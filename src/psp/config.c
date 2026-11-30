@@ -131,33 +131,6 @@ void configLoadConfiguration()
   configLoadInteger(file, "usbClockSpeed", &configUsbClockSpeed, 0, 0, 5);
   configLoadInteger(file, "usbMode", &configUsbMode, 1, 0, 1);
 
-  configLoadInteger(file, "wlanClockSpeed", &configWlanClockSpeed, 0, 0, 5);
-  configLoadInteger(file, "wlanLedEnabled", &configWlanLedEnabled, 1, 0, 1);
-
-  configLoadInteger(file, "autoMode", &configAutoMode, 0, 0, 2);
-  configLoadInteger(file, "autoTimeout", &configAutoTimeout, 10, 0, 3600);
-
-  configLoadInteger(file, "wlanIPIndex", &configIpAddressIndex, 1, 1, 5);
-  configLoadString(file, "wlanPassword", configWlanPassword, "", 0, 32);
-
-  configLoadInteger(file, "wlanPortOffset", &configWlanPortOffset, 0, 0, 9);
-
-  configLoadInteger(file, "wlanEnableWakeOnLan", &configWlanWakeOnLanEnabled, 0, 0, 1);
-  configLoadInteger(file, "wlanEnableWakeOnLanBroadcasting", &configWlanWakeOnLanBroadcasting, 0, 0, 1);
-
-  // initialize the address array here
-  configLoadString(file, "wlanIPAddress1", configIpAddresses[0], "192.168.0.1", 0, 32);
-  configLoadString(file, "wlanIPAddress2", configIpAddresses[1], "192.168.0.1", 0, 32);
-  configLoadString(file, "wlanIPAddress3", configIpAddresses[2], "192.168.0.1", 0, 32);
-  configLoadString(file, "wlanIPAddress4", configIpAddresses[3], "192.168.0.1", 0, 32);
-  configLoadString(file, "wlanIPAddress5", configIpAddresses[4], "192.168.0.1", 0, 32);
-
-  configLoadString(file, "wlanMACAddress1", configMacAddresses[0], "00:00:00:00:00:00", 0, 17);
-  configLoadString(file, "wlanMACAddress2", configMacAddresses[1], "00:00:00:00:00:00", 0, 17);
-  configLoadString(file, "wlanMACAddress3", configMacAddresses[2], "00:00:00:00:00:00", 0, 17);
-  configLoadString(file, "wlanMACAddress4", configMacAddresses[3], "00:00:00:00:00:00", 0, 17);
-  configLoadString(file, "wlanMACAddress5", configMacAddresses[4], "00:00:00:00:00:00", 0, 17);
-
   configLoadInteger(file, "brightness", &configBrightness, 100, 4, 100);
   configLoadInteger(file, "setBrightness", &configAutosetBrightness, 0, 0, 1);
   configLoadInteger(file, "buttonSwap", &configXOButtons, 0, 0, 2);
@@ -216,32 +189,6 @@ void configSaveConfiguration()
   configSaveInteger(file, "usbSaveDownClock", &configUsbSaveDownClock);
   configSaveInteger(file, "usbClockSpeed", &configUsbClockSpeed);
   configSaveInteger(file, "usbMode", &configUsbMode);
-
-  configSaveInteger(file, "wlanClockSpeed", &configWlanClockSpeed);
-  configSaveInteger(file, "wlanLedEnabled", &configWlanLedEnabled);
-
-  configSaveInteger(file, "autoMode", &configAutoMode);
-  configSaveInteger(file, "autoTimeout", &configAutoTimeout);
-
-  configSaveInteger(file, "wlanIPIndex", &configIpAddressIndex);
-  configSaveString(file, "wlanPassword", configWlanPassword);
-  configSaveInteger(file, "wlanEnableWakeOnLan", &configWlanWakeOnLanEnabled);
-  configSaveInteger(file, "wlanEnableWakeOnLanBroadcasting", &configWlanWakeOnLanBroadcasting);
-
-  configSaveInteger(file, "wlanPortOffset", &configWlanPortOffset);
-
-  // initialize the address array here
-  configSaveString(file, "wlanIPAddress1", configIpAddresses[0]);
-  configSaveString(file, "wlanIPAddress2", configIpAddresses[1]);
-  configSaveString(file, "wlanIPAddress3", configIpAddresses[2]);
-  configSaveString(file, "wlanIPAddress4", configIpAddresses[3]);
-  configSaveString(file, "wlanIPAddress5", configIpAddresses[4]);
-
-  configSaveString(file, "wlanMACAddress1", configMacAddresses[0]);
-  configSaveString(file, "wlanMACAddress2", configMacAddresses[1]);
-  configSaveString(file, "wlanMACAddress3", configMacAddresses[2]);
-  configSaveString(file, "wlanMACAddress4", configMacAddresses[3]);
-  configSaveString(file, "wlanMACAddress5", configMacAddresses[4]);
 
   configSaveInteger(file, "brightness", &configBrightness);
   configSaveInteger(file, "setBrightness", &configAutosetBrightness);

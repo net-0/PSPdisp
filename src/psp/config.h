@@ -16,21 +16,11 @@
 #include <string.h>
 #include "../shared.h"
 
-char configIpAddresses[5][36]; // individual entries must be 4 byte aligned
-char configMacAddresses[5][20];
-int configIpAddressIndex;
-int configAutoMode;
-int configAutoTimeout;
 int configUsbSave;
 int configUsbSaveScreenBacklight;
 int configUsbSaveClearScreen;
 int configUsbSaveTimeout;
 int configUsbSaveDownClock;
-int configWlanClockSpeed;
-int configWlanLedEnabled;
-int configWlanWakeOnLanEnabled;
-int configWlanWakeOnLanBroadcasting;
-int configWlanPortOffset;
 int configUsbClockSpeed;
 int configUsbMode;
 int configBrightness;
@@ -40,7 +30,6 @@ int configMenuButton;
 int configTimeFormat;
 int configVerboseBattery;
 int configTransparentMenu;
-char configWlanPassword[32];
 
 PSPdispComSettingsReceived configPCSettings;
 

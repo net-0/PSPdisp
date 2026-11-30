@@ -33,7 +33,7 @@ void usbEnterLoop()
 
   if (handle < 0) 
   {
-    // Usb initializaton failed, draw error message and return to the main menu
+    // Usb initializaton failed, draw error message, then the app quits
     char errorMessage[256];
     sprintf(errorMessage, "Could not start the USB driver\n(error 0x%08lX, code %d).\n\nPlease disable all USB related plugins and try again.", (long unsigned int)l_usbModuleId, handle);
     msgShowError(errorMessage, false, false);

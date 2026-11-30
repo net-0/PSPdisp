@@ -16,7 +16,6 @@
 #include "./app.c"
 #include "./page/streaming.c"
 #include "./page/about.c"
-#include "./page/wlan.c"
 #include "./page/quality.c"
 #include "./page/update_interval.c"
 #include "./page/control.c"
@@ -67,7 +66,6 @@ void pspdisp_gtk_application_activate(GtkApplication *app, gpointer user_data) {
 	GtkWidget *notebook = gtk_notebook_new();
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_streaming_new(ui), gtk_label_new("Streaming"));
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_about_new(ui), gtk_label_new("About"));
-	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_wlan_new(ui), gtk_label_new("WLAN"));
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_quality_new(ui), gtk_label_new("Quality"));
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_update_interval_new(ui), gtk_label_new("Update interval"));
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), pspdisp_gtk_page_control_new(ui), gtk_label_new("Control"));

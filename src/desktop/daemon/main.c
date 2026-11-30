@@ -7,17 +7,15 @@
  *****************************************************/
 
 /*
- * The PSPdisp daemon waits for a PSP running the PSPdisp app, plugged in USB mode or connecting in WLAN mode.
- * Once it's connected, the daemon creates a virtual display the size of the PSP and captures the desktop sound, then streams both to the PSP, until it's unplugged, disconnected or the app quits.
+ * The PSPdisp daemon waits for a PSP running the PSPdisp app to be plugged.
+ * Once it's connected, the daemon creates a virtual display the size of the PSP and captures the desktop sound, then streams both to the PSP, until it's unplugged or the app quits.
  * Meanwhile the PSP buttons and analog stick drive a virtual gamepad, or a virtual keyboard and mouse as a control file says, as chosen in the settings or on the "PC Settings" menu of the PSP.
  *
  * Its settings are files edited by the desktop app (see `settings/settings.c`), in the folder of the settings of the user (see `pspdisp_settings_dir_resolve()`), or the one given with `--config-dir`.
- * When they change, it takes them at once (see `snapshot.c`): e.g. it starts or stops serving over USB or WLAN, and the PSP being served gets the new streaming settings.
+ * When they change, it takes them at once (see `snapshot.c`): e.g. it starts or stops serving the PSPs, and the PSP being served gets the new streaming settings.
  * It sends what it does to the desktop app, about every second and right away when it changes (see `status/status.c`).
  *
- * USB and WLAN each have their own thread waiting for a PSP, but only one PSP is served at a time, as there's one virtual display and one sound capture (see `pspdisp_daemon_take_turn()`).
- * Another PSP plugged meanwhile waits for its turn, and another PSP connecting over WLAN meanwhile is refused (it would give up after a few seconds without frames anyway), then it connects again by itself.
- * So the WLAN thread keeps accepting the connections, and serves each PSP on a thread of its own.
+ * Only one PSP is served at a time, as there's one virtual display and one sound capture: another PSP plugged meanwhile waits until the first one is unplugged.
  *
  * It talks the old protocol of the PSP app (see `shared.h`).
  * It runs until it's asked to stop (e.g. with Ctrl+C, see `system.c`), which aborts the waits for a PSP and the running transfer, so it stops at once.
@@ -30,7 +28,6 @@
 #include "../display/display.c"
 #include "../audio/audio.c"
 #include "../usb/usb.c"
-#include "../wlan/wlan.c"
 #include "../settings/settings.c"
 #include "./config.c"
 #include "./media.c"
@@ -40,32 +37,18 @@
 #include "./system.c"
 #include "../console.c"
 
-#define PSPDISP_DAEMON_WLAN_RETRY 2000 // Time between two tries to start the WLAN server, e.g. while its port is used by another program, in milliseconds
-
 /**
- * @brief A way the PSPs connect (USB or WLAN), started and stopped as the settings ask, by rounds.
+ * @brief Serving the PSPs, started and stopped as the settings ask, by rounds.
  *
- * Its thread runs rounds while it's wanted: a round waits for a PSP and serves it (or starts the WLAN server and serves the PSPs connecting).
- * A change of the settings about it cancels the round, so its thread starts a new one with them (or waits until it's wanted again).
+ * The USB thread runs rounds while it's wanted: a round waits for a PSP and serves it.
+ * Disabling it cancels the round running, so the USB thread waits until it's wanted again.
  */
 typedef struct {
-	const char *name; // Its name, for the messages
 	GMutex mutex; // Guards the fields below
 	GCond cond; // Signaled when the settings about it change, or the daemon stops
 	bool wanted; // If the settings ask for it
-	uint32_t port; // The TCP port, for WLAN
-	bool has_password; // If a password is set, for WLAN (its server doesn't start without one)
 	GCancellable *round; // Cancelled to end the round running (`NULL` if none)
-	PSPdispWLAN *wlan; // The WLAN server listening, to change its password (`NULL` if none)
-} PSPdispDaemonTransport;
-
-/**
- * @brief The transport of a session link: the USB device or the WLAN connection, with the round it runs in.
- */
-typedef struct {
-	void *transport; // The `PSPdispUSBDevice` or the `PSPdispWLANConnection`
-	GCancellable *round; // Cancelled to end the round, it aborts the transfers
-} PSPdispDaemonLinkData;
+} PSPdispDaemonServing;
 
 /**
  * @brief The daemon: what it serves the PSPs with, shared by its threads.
@@ -77,11 +60,7 @@ typedef struct {
 	PSPdispDaemonState *state; // What the daemon is doing, sent to the desktop app
 	PSPdispDaemonMedia *media; // The frames and the sound waiting to be sent to the PSP served
 	PSPdispUSB *usb; // The USB of the computer (`NULL` if it can't be watched)
-	PSPdispDaemonTransport usb_transport; // The USB mode
-	PSPdispDaemonTransport wlan_transport; // The WLAN mode
-	GMutex turn_mutex; // Guards `turn_taken`
-	GCond turn_cond; // Signaled when the turn is given back
-	bool turn_taken; // If a PSP is served
+	PSPdispDaemonServing serving; // If the PSPs are served, as the settings ask
 	PSPdispAudio *audio; // The PSP audio, connected (`NULL` when stopped), only used by the PSP being served
 	int higher_priority; // 1 if the threads have a higher priority, 0 if not (-1 before it's set), only used on the main thread
 } PSPdispDaemon;
@@ -97,42 +76,6 @@ GOptionEntry pspdisp_daemon_options[] = {
 	{ "version", 'v', 0, G_OPTION_ARG_NONE, &pspdisp_daemon_option_version, "Print the version and quit", NULL },
 	G_OPTION_ENTRY_NULL
 };
-
-/**
- * @brief Take the turn to serve a PSP, as only one is served at a time.
- *
- * It's given back on any thread, e.g. by the thread serving a PSP connected over WLAN, so it's not a mutex.
- *
- * @param daemon The daemon.
- * @param wait If it waits for the PSP being served to be disconnected, otherwise it gives up at once.
- * @param round The round of the PSP waiting, it gives up when it's cancelled.
- * @return `true` if the turn was taken, give it back with `pspdisp_daemon_give_turn()`, `false` if a PSP is served (without waiting) or the round is cancelled.
- */
-bool pspdisp_daemon_take_turn(PSPdispDaemon *daemon, bool wait, GCancellable *round) {
-	g_mutex_lock(&daemon->turn_mutex);
-
-	// The round may be cancelled without the turn given back, so it's checked again from time to time
-	while (wait && daemon->turn_taken && !g_cancellable_is_cancelled(round)) g_cond_wait_until(&daemon->turn_cond, &daemon->turn_mutex, g_get_monotonic_time() + 200 * G_TIME_SPAN_MILLISECOND);
-
-	bool taken = !daemon->turn_taken && !g_cancellable_is_cancelled(round);
-	if (taken)
-		daemon->turn_taken = true;
-
-	g_mutex_unlock(&daemon->turn_mutex);
-	return taken;
-}
-
-/**
- * @brief Give back the turn to serve a PSP, taken with `pspdisp_daemon_take_turn()`.
- *
- * @param daemon The daemon.
- */
-void pspdisp_daemon_give_turn(PSPdispDaemon *daemon) {
-	g_mutex_lock(&daemon->turn_mutex);
-	daemon->turn_taken = false;
-	g_cond_broadcast(&daemon->turn_cond);
-	g_mutex_unlock(&daemon->turn_mutex);
-}
 
 /**
  * @brief Connect or disconnect the PSP audio, the sound handler of the session (see `PSPdispDaemonSoundHandler`).
@@ -159,60 +102,6 @@ bool pspdisp_daemon_on_sound(bool enabled, uint32_t sample_rate, uint32_t chunk_
 	pspdisp_audio_destroy(daemon->audio);
 	daemon->audio = NULL;
 	return false;
-}
-
-/**
- * @brief Send a whole buffer over USB, the `write` of the USB session link.
- *
- * @param data The transport of the link (`PSPdispDaemonLinkData *`).
- * @param buffer The data to send.
- * @param size The size of `buffer` in bytes.
- * @return `true` if it was sent, `false` if it failed.
- */
-bool pspdisp_daemon_usb_write(void *data, const void *buffer, uint32_t size) {
-	PSPdispDaemonLinkData *link = data;
-	return pspdisp_usb_write(link->transport, buffer, size, link->round);
-}
-
-/**
- * @brief Receive exactly `size` bytes over USB, the `read` of the USB session link.
- *
- * @param data The transport of the link (`PSPdispDaemonLinkData *`).
- * @param buffer Where to write the data.
- * @param size The number of bytes to receive.
- * @param timeout How long to wait for them, in milliseconds.
- * @return `true` if they were received, `false` if it failed.
- */
-bool pspdisp_daemon_usb_read(void *data, void *buffer, uint32_t size, uint32_t timeout) {
-	PSPdispDaemonLinkData *link = data;
-	return pspdisp_usb_read(link->transport, buffer, size, timeout, link->round);
-}
-
-/**
- * @brief Send a whole buffer over WLAN, the `write` of the WLAN session link.
- *
- * @param data The transport of the link (`PSPdispDaemonLinkData *`).
- * @param buffer The data to send.
- * @param size The size of `buffer` in bytes.
- * @return `true` if it was sent, `false` if it failed.
- */
-bool pspdisp_daemon_wlan_write(void *data, const void *buffer, uint32_t size) {
-	PSPdispDaemonLinkData *link = data;
-	return pspdisp_wlan_write(link->transport, buffer, size, link->round);
-}
-
-/**
- * @brief Receive exactly `size` bytes over WLAN, the `read` of the WLAN session link.
- *
- * @param data The transport of the link (`PSPdispDaemonLinkData *`).
- * @param buffer Where to write the data.
- * @param size The number of bytes to receive.
- * @param timeout How long to wait for them, in milliseconds.
- * @return `true` if they were received, `false` if it failed.
- */
-bool pspdisp_daemon_wlan_read(void *data, void *buffer, uint32_t size, uint32_t timeout) {
-	PSPdispDaemonLinkData *link = data;
-	return pspdisp_wlan_read(link->transport, buffer, size, timeout, link->round);
 }
 
 /**
@@ -255,16 +144,13 @@ void pspdisp_daemon_on_display_lost(PSPdispDaemon *daemon) {
 /**
  * @brief Serve a connected PSP: create the virtual display, run the session, then remove the virtual display.
  *
- * The caller has the turn (see `pspdisp_daemon_take_turn()`).
- *
  * @param daemon The daemon.
- * @param link The link with the PSP.
- * @param via How the PSP is connected, for the messages (e.g. `USB`).
+ * @param device The PSP.
  * @param round The round of the PSP, it ends the session when it's cancelled.
  */
-void pspdisp_daemon_serve(PSPdispDaemon *daemon, PSPdispDaemonLink *link, const char *via, GCancellable *round) {
-	g_message("PSP connected over %s", via);
-	pspdisp_daemon_state_connected(daemon->state, via, link->wlan);
+void pspdisp_daemon_serve(PSPdispDaemon *daemon, PSPdispUSBDevice *device, GCancellable *round) {
+	g_message("PSP connected");
+	pspdisp_daemon_state_connected(daemon->state);
 	pspdisp_daemon_media_reset(daemon->media);
 
 	PSPdispDisplay *display = pspdisp_display_new(PSPDISP_DAEMON_PSP_MODEL, PSPDISP_DAEMON_PSP_REGION, PSPDISP_DAEMON_PSP_SERIAL_NUMBER, (PSPdispFrameHandler) pspdisp_daemon_on_frame, (PSPdispDPMSHandler) pspdisp_daemon_on_dpms, (PSPdispLostHandler) pspdisp_daemon_on_display_lost, daemon);
@@ -274,7 +160,7 @@ void pspdisp_daemon_serve(PSPdispDaemon *daemon, PSPdispDaemonLink *link, const 
 		g_warning("The virtual display can't be created with %s, the PSP gets a black screen", PSPDISP_DISPLAY_CONNECTOR_NAME);
 	pspdisp_daemon_state_set_display(daemon->state, connected);
 
-	bool stopped = pspdisp_daemon_session_run(link, daemon->snapshot_store, daemon->state, daemon->media, (PSPdispDaemonSoundHandler) pspdisp_daemon_on_sound, daemon, round);
+	bool stopped = pspdisp_daemon_session_run(device, daemon->snapshot_store, daemon->state, daemon->media, (PSPdispDaemonSoundHandler) pspdisp_daemon_on_sound, daemon, round);
 
 	pspdisp_display_destroy(display); // Also removes the virtual display
 	pspdisp_daemon_state_disconnected(daemon->state);
@@ -282,99 +168,79 @@ void pspdisp_daemon_serve(PSPdispDaemon *daemon, PSPdispDaemonLink *link, const 
 }
 
 /**
- * @brief Change what the settings ask for a transport, on the main thread: the round running is cancelled if it changed.
+ * @brief Change if the settings ask to serve the PSPs, on the main thread: the round running is cancelled if it changed.
  *
- * @param transport The transport.
+ * @param serving The serving of the PSPs.
  * @param wanted If it's wanted.
- * @param port The TCP port, for WLAN.
- * @param has_password If a password is set, for WLAN.
  */
-void pspdisp_daemon_transport_update(PSPdispDaemonTransport *transport, bool wanted, uint32_t port, bool has_password) {
-	g_mutex_lock(&transport->mutex);
+void pspdisp_daemon_serving_update(PSPdispDaemonServing *serving, bool wanted) {
+	g_mutex_lock(&serving->mutex);
 
-	if (wanted != transport->wanted || (wanted && (port != transport->port || has_password != transport->has_password))) {
-		if (wanted != transport->wanted)
-			g_message("%s mode %s", transport->name, wanted ? "enabled" : "disabled");
+	if (wanted != serving->wanted) {
+		g_message(wanted ? "Serving the PSPs" : "Not serving the PSPs anymore");
 
-		transport->wanted = wanted;
-		transport->port = port;
-		transport->has_password = has_password;
-		if (transport->round != NULL)
-			g_cancellable_cancel(transport->round);
-		g_cond_broadcast(&transport->cond);
+		serving->wanted = wanted;
+		if (serving->round != NULL)
+			g_cancellable_cancel(serving->round);
+		g_cond_broadcast(&serving->cond);
 	}
 
-	g_mutex_unlock(&transport->mutex);
+	g_mutex_unlock(&serving->mutex);
 }
 
 /**
- * @brief Begin a round of a transport, on its thread: wait until it's wanted.
+ * @brief Begin a round, on the USB thread: wait until serving the PSPs is wanted.
  *
- * @param transport The transport.
+ * @param serving The serving of the PSPs.
  * @param stop Cancelled when the daemon stops.
- * @param port Where to write its TCP port, for WLAN (`NULL` to ignore it).
- * @return The cancellable of the round, end it with `pspdisp_daemon_transport_end()`, or `NULL` when the daemon stops.
+ * @return The cancellable of the round, end it with `pspdisp_daemon_serving_end()`, or `NULL` when the daemon stops.
  */
-GCancellable *pspdisp_daemon_transport_begin(PSPdispDaemonTransport *transport, GCancellable *stop, uint32_t *port) {
+GCancellable *pspdisp_daemon_serving_begin(PSPdispDaemonServing *serving, GCancellable *stop) {
 	GCancellable *round = NULL;
 
-	g_mutex_lock(&transport->mutex);
-	while (!transport->wanted && !g_cancellable_is_cancelled(stop)) g_cond_wait(&transport->cond, &transport->mutex);
+	g_mutex_lock(&serving->mutex);
+	while (!serving->wanted && !g_cancellable_is_cancelled(stop)) g_cond_wait(&serving->cond, &serving->mutex);
 
 	if (!g_cancellable_is_cancelled(stop)) {
 		round = g_cancellable_new();
-		transport->round = g_object_ref(round);
-		if (port != NULL)
-			*port = transport->port;
+		serving->round = g_object_ref(round);
 	}
 
-	g_mutex_unlock(&transport->mutex);
+	g_mutex_unlock(&serving->mutex);
 	return round;
 }
 
 /**
- * @brief End a round of a transport, on its thread.
+ * @brief End a round, on the USB thread.
  *
- * @param transport The transport.
+ * @param serving The serving of the PSPs.
  * @param round The cancellable of the round.
  */
-void pspdisp_daemon_transport_end(PSPdispDaemonTransport *transport, GCancellable *round) {
-	g_mutex_lock(&transport->mutex);
-	if (transport->round == round)
-		g_clear_object(&transport->round);
-	g_mutex_unlock(&transport->mutex);
+void pspdisp_daemon_serving_end(PSPdispDaemonServing *serving, GCancellable *round) {
+	g_mutex_lock(&serving->mutex);
+	if (serving->round == round)
+		g_clear_object(&serving->round);
+	g_mutex_unlock(&serving->mutex);
 	g_object_unref(round);
 }
 
 /**
- * @brief Wait on the thread of a transport until its round is cancelled (e.g. its settings changed).
+ * @brief Stop serving the PSPs, when the daemon stops: cancel the round running, and wake the USB thread up.
  *
- * @param transport The transport.
- * @param round The cancellable of the round.
+ * @param serving The serving of the PSPs.
  */
-void pspdisp_daemon_transport_wait(PSPdispDaemonTransport *transport, GCancellable *round) {
-	g_mutex_lock(&transport->mutex);
-	while (!g_cancellable_is_cancelled(round)) g_cond_wait(&transport->cond, &transport->mutex);
-	g_mutex_unlock(&transport->mutex);
+void pspdisp_daemon_serving_stop(PSPdispDaemonServing *serving) {
+	g_mutex_lock(&serving->mutex);
+	if (serving->round != NULL)
+		g_cancellable_cancel(serving->round);
+	g_cond_broadcast(&serving->cond);
+	g_mutex_unlock(&serving->mutex);
 }
 
 /**
- * @brief Stop a transport, when the daemon stops: cancel its round, and wake its thread up.
+ * @brief Body of the USB thread: wait for a PSP and serve it, round after round, while serving the PSPs is wanted, until the daemon stops.
  *
- * @param transport The transport.
- */
-void pspdisp_daemon_transport_stop(PSPdispDaemonTransport *transport) {
-	g_mutex_lock(&transport->mutex);
-	if (transport->round != NULL)
-		g_cancellable_cancel(transport->round);
-	g_cond_broadcast(&transport->cond);
-	g_mutex_unlock(&transport->mutex);
-}
-
-/**
- * @brief Body of the USB thread: wait for a PSP plugged in USB mode and serve it, round after round, while USB is wanted, until the daemon stops.
- *
- * A PSP plugged while another one is served waits for its turn.
+ * A PSP plugged while another one is served waits until that one is unplugged.
  *
  * @param daemon The daemon, with the USB of the computer.
  * @return Always `NULL`, nothing is given to `g_thread_join()`.
@@ -382,155 +248,17 @@ void pspdisp_daemon_transport_stop(PSPdispDaemonTransport *transport) {
 gpointer pspdisp_daemon_usb_thread(PSPdispDaemon *daemon) {
 	GCancellable *round;
 
-	while ((round = pspdisp_daemon_transport_begin(&daemon->usb_transport, daemon->cancellable, NULL)) != NULL) {
+	while ((round = pspdisp_daemon_serving_begin(&daemon->serving, daemon->cancellable)) != NULL) {
 		PSPdispUSBDevice *device = pspdisp_usb_connect(daemon->usb, round);
 
 		if (device != NULL) {
-			if (pspdisp_daemon_take_turn(daemon, true, round)) {
-				PSPdispDaemonLinkData data = { .transport = device, .round = round };
-				PSPdispDaemonLink link = { .write = pspdisp_daemon_usb_write, .read = pspdisp_daemon_usb_read, .data = &data, .com_settings_always = true, .wlan = false };
-
-				pspdisp_daemon_serve(daemon, &link, "USB", round);
-				pspdisp_daemon_give_turn(daemon);
-			}
-
+			pspdisp_daemon_serve(daemon, device, round);
 			pspdisp_usb_disconnect(device);
 		}
 
-		pspdisp_daemon_transport_end(&daemon->usb_transport, round);
+		pspdisp_daemon_serving_end(&daemon->serving, round);
 	}
 
-	return NULL;
-}
-
-/**
- * @brief A PSP connected over WLAN, given to the thread serving it.
- */
-typedef struct {
-	PSPdispDaemon *daemon; // The daemon
-	PSPdispWLANConnection *connection; // The connection
-	GCancellable *round; // The round of the WLAN server
-} PSPdispDaemonWLANSession;
-
-/**
- * @brief Body of the thread serving a PSP connected over WLAN, then closing its connection and giving back the turn.
- *
- * @param session The PSP, with the turn taken for it, freed at the end.
- * @return Always `NULL`, nothing is given to `g_thread_join()`.
- */
-gpointer pspdisp_daemon_wlan_session_thread(PSPdispDaemonWLANSession *session) {
-	char *via = g_strdup_printf("WLAN (%s)", session->connection->address);
-	PSPdispDaemonLinkData data = { .transport = session->connection, .round = session->round };
-	PSPdispDaemonLink link = { .write = pspdisp_daemon_wlan_write, .read = pspdisp_daemon_wlan_read, .data = &data, .com_settings_always = false, .wlan = true };
-
-	pspdisp_daemon_serve(session->daemon, &link, via, session->round);
-	pspdisp_wlan_disconnect(session->connection);
-	pspdisp_daemon_give_turn(session->daemon);
-
-	g_object_unref(session->round);
-	g_free(session);
-	g_free(via);
-	return NULL;
-}
-
-/**
- * @brief Run a round of the WLAN server: accept the PSPs connecting in WLAN mode, and serve each one on a thread of its own, until the round is cancelled.
- *
- * It keeps accepting while a PSP is served, to refuse the others at once: they give up after a few seconds without frames anyway, then they connect again by themselves.
- * Without that, they would wait in the queue of the system, and be served once dead.
- *
- * @param daemon The daemon.
- * @param wlan The server the PSPs connect to.
- * @param round The cancellable of the round.
- */
-void pspdisp_daemon_wlan_serve(PSPdispDaemon *daemon, PSPdispWLAN *wlan, GCancellable *round) {
-	GThread *session = NULL; // The thread serving the last PSP connected over WLAN
-	PSPdispWLANConnection *connection;
-
-	while ((connection = pspdisp_wlan_connect(wlan, round)) != NULL) {
-		if (!pspdisp_daemon_take_turn(daemon, false, round)) {
-			g_debug("The PSP at %s connected over WLAN while another PSP is served, refused", connection->address);
-			pspdisp_wlan_disconnect(connection);
-			continue;
-		}
-
-		if (session != NULL)
-			g_thread_join(session); // It gave the turn back, so it's ending
-
-		PSPdispDaemonWLANSession *data = g_new0(PSPdispDaemonWLANSession, 1);
-		data->daemon = daemon;
-		data->connection = connection;
-		data->round = g_object_ref(round);
-		session = g_thread_new("pspdisp-wlan-session", (GThreadFunc) pspdisp_daemon_wlan_session_thread, data);
-	}
-
-	if (session != NULL)
-		g_thread_join(session);
-}
-
-/**
- * @brief Body of the WLAN thread: start the WLAN server and serve the PSPs, round after round, while WLAN is wanted, until the daemon stops.
- *
- * It doesn't start without a password, as anyone on the network could connect and see the desktop, so it waits for one.
- * When the server can't start (e.g. its port is used by another program), it's tried again from time to time.
- *
- * @param daemon The daemon.
- * @return Always `NULL`, nothing is given to `g_thread_join()`.
- */
-gpointer pspdisp_daemon_wlan_thread(PSPdispDaemon *daemon) {
-	PSPdispDaemonTransport *transport = &daemon->wlan_transport;
-	char *last_error = NULL; // The last failure to start, told once
-	GCancellable *round;
-	uint32_t port;
-
-	while ((round = pspdisp_daemon_transport_begin(transport, daemon->cancellable, &port)) != NULL) {
-		PSPdispDaemonSnapshot *snapshot = pspdisp_daemon_snapshot_store_get(daemon->snapshot_store);
-		const bool has_password = snapshot->settings.wlan_password[0] != '\0';
-		GError *error = NULL;
-		PSPdispWLAN *wlan = has_password ? pspdisp_wlan_new(port, snapshot->settings.wlan_password, &error) : NULL;
-		pspdisp_daemon_snapshot_unref(snapshot);
-
-		if (!has_password) {
-			g_warning("The WLAN server doesn't start without a password, as anyone on the network would be able to connect and see the desktop (set one in the desktop app, and the same on the PSP)");
-			pspdisp_daemon_state_set_wlan(daemon->state, false, port, "it needs a password, set one on the \"WLAN\" page and the same on the PSP");
-
-			// Setting a password cancels the round (see `pspdisp_daemon_transport_update()`), so the next one starts the server
-			pspdisp_daemon_transport_wait(transport, round);
-			pspdisp_daemon_state_set_wlan(daemon->state, false, port, NULL);
-		} else if (wlan == NULL) {
-			if (g_strcmp0(last_error, error->message) != 0)
-				g_warning("The WLAN server can't start on port %u, tried again every %d seconds: %s", port, PSPDISP_DAEMON_WLAN_RETRY / 1000, error->message);
-			g_free(last_error);
-			last_error = g_strdup(error->message);
-			pspdisp_daemon_state_set_wlan(daemon->state, false, port, error->message);
-			g_error_free(error);
-
-			for (int waited = 0; waited < PSPDISP_DAEMON_WLAN_RETRY && !g_cancellable_is_cancelled(round); waited += 100)
-				g_usleep(100 * 1000);
-		} else {
-			g_clear_pointer(&last_error, g_free);
-			g_mutex_lock(&transport->mutex);
-			transport->wlan = wlan;
-			g_mutex_unlock(&transport->mutex);
-
-			g_message("WLAN server listening on port %u", port);
-			pspdisp_daemon_state_set_wlan(daemon->state, true, port, NULL);
-
-			pspdisp_daemon_wlan_serve(daemon, wlan, round);
-
-			g_mutex_lock(&transport->mutex);
-			transport->wlan = NULL;
-			g_mutex_unlock(&transport->mutex);
-
-			pspdisp_wlan_destroy(wlan);
-			pspdisp_daemon_state_set_wlan(daemon->state, false, port, NULL);
-			g_message("WLAN server stopped");
-		}
-
-		pspdisp_daemon_transport_end(transport, round);
-	}
-
-	g_free(last_error);
 	return NULL;
 }
 
@@ -548,7 +276,7 @@ void pspdisp_daemon_set_priority(PSPdispDaemon *daemon, bool higher) {
 }
 
 /**
- * @brief Follow the new settings, on the main thread: start or stop the transports, and change the WLAN password.
+ * @brief Follow the new settings, on the main thread: start or stop serving the PSPs.
  *
  * The session takes the streaming settings by itself (see `pspdisp_daemon_session_refresh()`).
  *
@@ -557,18 +285,10 @@ void pspdisp_daemon_set_priority(PSPdispDaemon *daemon, bool higher) {
  */
 void pspdisp_daemon_on_snapshot(PSPdispDaemonSnapshot *snapshot, PSPdispDaemon *daemon) {
 	const PSPdispSettings *settings = &snapshot->settings;
-	bool usb = settings->enabled && settings->use_usb && daemon->usb != NULL;
 
 	pspdisp_daemon_set_priority(daemon, settings->higher_priority);
 	pspdisp_daemon_state_set_enabled(daemon->state, settings->enabled);
-	pspdisp_daemon_state_set_usb(daemon->state, usb);
-	pspdisp_daemon_transport_update(&daemon->usb_transport, usb, 0, false);
-	pspdisp_daemon_transport_update(&daemon->wlan_transport, settings->enabled && settings->use_wlan, PSPDISP_WLAN_PORT + settings->wlan_port_offset, settings->wlan_password[0] != '\0');
-
-	g_mutex_lock(&daemon->wlan_transport.mutex);
-	if (daemon->wlan_transport.wlan != NULL)
-		pspdisp_wlan_set_password(daemon->wlan_transport.wlan, settings->wlan_password);
-	g_mutex_unlock(&daemon->wlan_transport.mutex);
+	pspdisp_daemon_serving_update(&daemon->serving, settings->enabled && daemon->usb != NULL);
 }
 
 /**
@@ -591,8 +311,7 @@ gboolean pspdisp_daemon_on_status(PSPdispDaemon *daemon) {
 gboolean pspdisp_daemon_on_stop(PSPdispDaemon *daemon) {
 	g_message("Stopping...");
 	g_cancellable_cancel(daemon->cancellable);
-	pspdisp_daemon_transport_stop(&daemon->usb_transport);
-	pspdisp_daemon_transport_stop(&daemon->wlan_transport);
+	pspdisp_daemon_serving_stop(&daemon->serving);
 	g_main_loop_quit(daemon->loop);
 	return G_SOURCE_CONTINUE;
 }
@@ -611,7 +330,7 @@ int main(int argc, char **argv) {
 	GError *error = NULL;
 
 	g_option_context_add_main_entries(options, pspdisp_daemon_options, NULL);
-	g_option_context_set_summary(options, "Waits for a PSP running the PSPdisp app, in USB or WLAN mode, then streams a virtual display and the desktop sound to it.\nIts settings are edited by the desktop app.");
+	g_option_context_set_summary(options, "Waits for a PSP running the PSPdisp app to be plugged, then streams a virtual display and the desktop sound to it.\nIts settings are edited by the desktop app.");
 	g_option_context_set_description(options, "Environment variables:\n" PSPDISP_SETTINGS_ENVIRONMENT_HELP);
 
 	if (!g_option_context_parse(options, &argc, &argv, &error)) {
@@ -656,24 +375,19 @@ int main(int argc, char **argv) {
 		.state = pspdisp_daemon_state_new(),
 		.media = pspdisp_daemon_media_new(),
 		.usb = pspdisp_usb_new(),
-		.usb_transport = { .name = "USB" },
-		.wlan_transport = { .name = "WLAN" },
 		.higher_priority = -1,
 	};
-	g_mutex_init(&daemon.usb_transport.mutex);
-	g_cond_init(&daemon.usb_transport.cond);
-	g_mutex_init(&daemon.wlan_transport.mutex);
-	g_cond_init(&daemon.wlan_transport.cond);
-	g_mutex_init(&daemon.turn_mutex);
-	g_cond_init(&daemon.turn_cond);
+	g_mutex_init(&daemon.serving.mutex);
+	g_cond_init(&daemon.serving.cond);
+	pspdisp_daemon_state_set_usb_host(daemon.state, daemon.usb != NULL);
 	if (daemon.usb == NULL)
-		g_warning("The USB mode is unavailable");
+		g_warning("The USB of the computer can't be watched, no PSP is served");
 
 	pspdisp_daemon_system_watch_stop(G_SOURCE_FUNC(pspdisp_daemon_on_stop), &daemon);
 	if (status_server != NULL)
 		pspdisp_status_server_watch_stop(status_server, G_SOURCE_FUNC(pspdisp_daemon_on_stop), &daemon); // The desktop app stops it too
 
-	// The settings, then the transports they ask for
+	// The settings, then serving the PSPs as they ask
 	daemon.snapshot_store = pspdisp_daemon_snapshot_store_new(settings_dir, (PSPdispDaemonSnapshotHandler) pspdisp_daemon_on_snapshot, &daemon);
 	PSPdispDaemonSnapshot *snapshot = pspdisp_daemon_snapshot_store_get(daemon.snapshot_store);
 	pspdisp_daemon_on_snapshot(snapshot, &daemon);
@@ -685,13 +399,11 @@ int main(int argc, char **argv) {
 	g_timeout_add(PSPDISP_STATUS_INTERVAL, G_SOURCE_FUNC(pspdisp_daemon_on_status), &daemon);
 
 	GThread *usb_thread = daemon.usb != NULL ? g_thread_new("pspdisp-usb", (GThreadFunc) pspdisp_daemon_usb_thread, &daemon) : NULL;
-	GThread *wlan_thread = g_thread_new("pspdisp-wlan", (GThreadFunc) pspdisp_daemon_wlan_thread, &daemon);
 	g_main_loop_run(daemon.loop); // Until the user asks the daemon to stop (see `pspdisp_daemon_on_stop()`)
 
 	// The cancellation aborts the waits for a PSP and the running transfer
 	if (usb_thread != NULL)
 		g_thread_join(usb_thread);
-	g_thread_join(wlan_thread);
 
 	// The desktop apps tell the daemon doesn't run anymore
 	pspdisp_daemon_state_destroy(daemon.state);
@@ -701,12 +413,8 @@ int main(int argc, char **argv) {
 	pspdisp_daemon_media_destroy(daemon.media);
 	if (daemon.usb != NULL)
 		pspdisp_usb_destroy(daemon.usb);
-	g_cond_clear(&daemon.turn_cond);
-	g_mutex_clear(&daemon.turn_mutex);
-	g_cond_clear(&daemon.wlan_transport.cond);
-	g_mutex_clear(&daemon.wlan_transport.mutex);
-	g_cond_clear(&daemon.usb_transport.cond);
-	g_mutex_clear(&daemon.usb_transport.mutex);
+	g_cond_clear(&daemon.serving.cond);
+	g_mutex_clear(&daemon.serving.mutex);
 	g_object_unref(daemon.cancellable);
 	g_main_loop_unref(daemon.loop);
 	g_free(settings_dir);

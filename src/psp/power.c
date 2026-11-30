@@ -14,7 +14,6 @@
 #include "audio.h"
 #include "config.h"
 #include "menu.h"
-#include "com.h"
 #include "msgdlg.h"
 
 
@@ -63,31 +62,6 @@ int powerGetBrightness()
     return kernelDisplayGetBrightness();
   else
     return 100;
-}
-
-
-
-
-/*
-  powerSetClockSpeedByCurrentMode
-  ---------------------------------------------------
-  Change the PSP cpu and bus clock according to
-  the communication mode.
-  ---------------------------------------------------
-  Returns result of powerSetClockSpeed().
-*/
-bool powerSetClockSpeedByCurrentMode()
-{
-  switch (g_comMode)
-  {
-    case COM_MODE_USB:
-      return powerSetClockSpeed(configUsbClockSpeed);
-    case COM_MODE_WLAN:
-      return powerSetClockSpeed(configWlanClockSpeed);
-    case COM_MODE_NONE:
-    default:    
-      return powerSetClockSpeed(0);
-  }
 }
 
 
@@ -327,7 +301,7 @@ void powerIdleThread(SceSize args, void *argp)
     if (g_menuActive)
       g_idleCounter = 0;
 
-    if ((g_comMode == COM_MODE_USB) && (configUsbSave))
+    if (configUsbSave)
     {
       if (g_idleCounter == configUsbSaveTimeout)
       {

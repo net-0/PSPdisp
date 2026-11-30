@@ -11,8 +11,8 @@
 ; - pspdisp-winsign.cer: the self-signed certificate of the driver packages, trusted by the installer, so Windows installs them
 ; - LICENSE, com.pspdisp.ui.ico
 ;
-; The installer also removes PSPdisp 0.6 (the old desktop app, installed by NSIS) and, if asked, its settings,
-; starts the daemon at sign-in, and allows the WLAN mode through the Windows Firewall.
+; The installer also removes PSPdisp 0.6 (the old desktop app, installed by NSIS), its firewall rule and, if asked, its settings,
+; and starts the daemon at sign-in.
 
 #ifndef AppVersion
   #error "AppVersion is not set, compile it with make"
@@ -26,9 +26,6 @@
 #if VER < EncodeVer(6, 3, 0)
   #error "Inno Setup 6.3 or later is needed (ExecAndCaptureOutput)"
 #endif
-
-; The first TCP port of the WLAN mode, and the last one with the biggest port offset set on the PSP (see wlan/wlan.c and settings/settings.c)
-#define WlanPorts "17584-17593"
 
 [Setup]
 ; Never change it: Windows knows an installed PSPdisp by it, to update or remove it
@@ -73,7 +70,6 @@ Name: "gamepad"; Description: "Virtual gamepad (a DualShock 4), driven by the PS
 
 [Tasks]
 Name: "autostart"; Description: "Start PSPdisp when I sign in, so it waits for the PSP"
-Name: "firewall"; Description: "Allow the PSP through the Windows Firewall, for the WLAN mode (TCP {#WlanPorts})"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "oldsettings"; Description: "Delete the settings of PSPdisp 0.6 (its control files in {userappdata}\PSPdisp)"; Check: OldSettingsExist
 
@@ -194,13 +190,12 @@ begin
     Driver('uninstall', Name, HardwareId);
 end;
 
-// The firewall rule of the WLAN mode, for the daemon (the one of PSPdisp 0.6 had the same name, it's replaced)
-procedure AllowWlan;
+// Remove the firewall rule of PSPdisp <= 1.0.0, named "PSPdisp", which let the PSP connect over WLAN: this version only serves the PSP over USB
+procedure RemoveFirewallRule;
 var
   Output: String;
 begin
   RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="PSPdisp"', Output);
-  RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall add rule name="PSPdisp" dir=in action=allow protocol=TCP localport={#WlanPorts} program="' + ExpandConstant('{app}\bin\pspdisp-daemon.exe') + '"', Output);
 end;
 
 function OldSettingsExist: Boolean;
@@ -230,6 +225,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   StopPrograms;
   RemoveOldVersion;
+  RemoveFirewallRule;
   Result := '';
 end;
 
@@ -244,9 +240,6 @@ begin
     DriverOfComponent('gamepad', 'vhid', 'Root\PSPdispVhid');
   end;
 
-  if WizardIsTaskSelected('firewall') then
-    AllowWlan;
-
   if DriverErrors <> '' then
     SuppressibleMsgBox('Some drivers of PSPdisp weren''t installed, the features they give won''t work:' + #13#10#13#10 + DriverErrors, mbError, MB_OK, IDOK);
 end;
@@ -257,8 +250,6 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var
-  Output: String;
 begin
   // Before the files are deleted, as the drivers are removed with pspdisp-driver.exe
   if CurUninstallStep <> usUninstall then exit;
@@ -267,7 +258,6 @@ begin
   Driver('uninstall', 'iddcx', 'Root\PSPdispIddCx');
   Driver('uninstall', 'vhid', 'Root\PSPdispVhid');
   RemoveCertificates;
-  RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="PSPdisp"', Output);
 
   if DriverErrors <> '' then
     SuppressibleMsgBox('Some drivers of PSPdisp weren''t removed:' + #13#10#13#10 + DriverErrors, mbError, MB_OK, IDOK);

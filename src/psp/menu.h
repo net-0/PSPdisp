@@ -18,7 +18,6 @@
 #include <math.h>
 #include "common.h"
 #include "utils.h"
-#include "wlan.h"
 #include "config.h"
 #include "osk.h"
 #include "power.h"
@@ -39,23 +38,19 @@
 #define MENU_INPUT_CLICK 4
 
 // Menu IDs
-#define MENU_MAIN 0
-#define MENU_WLAN 1
 #define MENU_USB 2
 #define MENU_USB_POWER_SAVING 3
-#define MENU_AUTOSTART 4
-#define MENU_WLAN_IP 5
 #define MENU_PC_MISC 6
 #define MENU_PC_DISPLAY 7
 #define MENU_PC_SCREEN 8
 #define MENU_INGAME 9
 #define MENU_GENERAL 10
-#define MENU_WLAN_MAC 11
 
 #define MENU_PROHIBIT_CHANGE 0
-#define MENU_STAY 1000
-#define MENU_QUIT 2000
+#define MENU_STAY 1000 // Result of a callback: the menu stays open
+#define MENU_QUIT 2000 // Result of a callback: the menu closes and the app quits
 #define MENU_NONE 3000
+#define MENU_CLOSE 4000 // Result of a callback: the menu closes
 
 // Button glyphs
 #define MENU_GLYPH_CROSS 0
@@ -144,24 +139,17 @@ bool decreaseValue(menuEntry* menuOption);
 int buttonGotPressed(unsigned int buttonCode, unsigned int currentButtons, unsigned int previousButtons);
 void drawGlyph(int glyph, int x, int y);
 void menuDrawPleaseWaitScreen();
-int menuDrawAutostartScreen();
 
 int menuBrightnessCallback(int reason, void* data);
-int menuStartWlanModeCallback(int reason, void* data);
-int menuStartUsbModeCallback(int reason, void* data);
 int menuResumeCallback(int reason, void* data);
 int menuSettingsCallback(int reason, void* data);
 int menuQuitGameCallback(int reason, void* data);
-int menuIpAddressCallback(int reason, void* data);
-int menuMacAddressCallback(int reason, void* data);
 int menuPcSettingsCallback(int reason, void* data);
 int menuButtonConfigurationCallback(int reason, void* data);
 int menuChangeCpu(int reason, void* data);
-int menuToggleWlanLed(int reason, void* data);
 int menuChangeButtonSwap(int reason, void* data);
 int menuChangeTimeFormat(int reason, void* data);
 int menuKeyboardCallback(int reason, void* data);
-int menuPasswordCallback(int reason, void* data);
 int menuPcSettingsChangeCallback(int reason, void* data);
 int menuPcSettingsDeviceCallback(int reason, void* data);
 int menuPcSettingsControlCallback(int reason, void* data);

@@ -20,11 +20,11 @@ endif
 
 # The libraries: GTK, then by platform:
 # - Linux: the keyboard layout of the desktop (see controller/input/keymap.c)
-# - Windows: the addresses of the "WLAN" page (IP Helper, see page/wlan.c), and a GUI program (-mwindows), so it opens no console window, but it writes to the console it's started from (see ../console.c)
+# - Windows: a GUI program (-mwindows), so it opens no console window, but it writes to the console it's started from (see ../console.c)
 UI_PACKAGES := gtk4
 ifeq ($(PLATFORM),windows)
 UI_PLATFORM_LDFLAGS := -mwindows
-UI_PLATFORM_LDLIBS := -liphlpapi
+UI_PLATFORM_LDLIBS :=
 else
 UI_PACKAGES += xkbcommon xkbcommon-x11 xcb wayland-client
 UI_PLATFORM_LDFLAGS :=

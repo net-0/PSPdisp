@@ -76,14 +76,10 @@ void pspdisp_daemon_state_changed(PSPdispDaemonState *state) {
  * @brief Tell the state that a PSP is served now.
  *
  * @param state The state.
- * @param via How the PSP is connected (e.g. `USB` or `WLAN (192.168.1.20)`).
- * @param wlan If it's connected over WLAN.
  */
-void pspdisp_daemon_state_connected(PSPdispDaemonState *state, const char *via, bool wlan) {
+void pspdisp_daemon_state_connected(PSPdispDaemonState *state) {
 	g_mutex_lock(&state->mutex);
 	state->status.connected = true;
-	state->status.connected_wlan = wlan;
-	g_strlcpy(state->status.connected_via, via, sizeof(state->status.connected_via));
 	state->status.connected_since = g_get_real_time() / G_USEC_PER_SEC;
 	state->status.total_frames = 0;
 	state->status.total_bytes = 0;
@@ -101,8 +97,6 @@ void pspdisp_daemon_state_connected(PSPdispDaemonState *state, const char *via, 
 void pspdisp_daemon_state_disconnected(PSPdispDaemonState *state) {
 	g_mutex_lock(&state->mutex);
 	state->status.connected = false;
-	state->status.connected_wlan = false;
-	state->status.connected_via[0] = '\0';
 	state->status.display = false;
 	state->status.sound = false;
 	state->status.control[0] = '\0';
@@ -125,7 +119,7 @@ void pspdisp_daemon_state_frame(PSPdispDaemonState *state, uint32_t bytes) {
 }
 
 /**
- * @brief Tell the state if the daemon serves the PSPs, and how.
+ * @brief Tell the state if the settings enable the daemon.
  *
  * @param state The state.
  * @param enabled If the daemon serves the PSPs.
@@ -138,31 +132,14 @@ void pspdisp_daemon_state_set_enabled(PSPdispDaemonState *state, bool enabled) {
 }
 
 /**
- * @brief Tell the state if the USB mode works.
+ * @brief Tell the state if the USB of the computer is watched for the PSPs.
  *
  * @param state The state.
- * @param usb If the PSPs plugged are served.
+ * @param usb_host If it's watched.
  */
-void pspdisp_daemon_state_set_usb(PSPdispDaemonState *state, bool usb) {
+void pspdisp_daemon_state_set_usb_host(PSPdispDaemonState *state, bool usb_host) {
 	g_mutex_lock(&state->mutex);
-	state->status.usb = usb;
-	g_mutex_unlock(&state->mutex);
-	pspdisp_daemon_state_changed(state);
-}
-
-/**
- * @brief Tell the state if the WLAN server listens.
- *
- * @param state The state.
- * @param wlan If it listens.
- * @param port Its port.
- * @param error Why it doesn't listen (`NULL` if it does, or if it's not enabled).
- */
-void pspdisp_daemon_state_set_wlan(PSPdispDaemonState *state, bool wlan, uint32_t port, const char *error) {
-	g_mutex_lock(&state->mutex);
-	state->status.wlan = wlan;
-	state->status.wlan_port = port;
-	g_strlcpy(state->status.wlan_error, error != NULL ? error : "", sizeof(state->status.wlan_error));
+	state->status.usb_host = usb_host;
 	g_mutex_unlock(&state->mutex);
 	pspdisp_daemon_state_changed(state);
 }

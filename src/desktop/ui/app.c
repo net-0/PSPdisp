@@ -22,7 +22,6 @@
 #include "../status/status.c"
 
 #define PSPDISP_UI_RELOAD_DELAY 150 // Time to wait after a change on the disk before loading the settings, in milliseconds, so the changes coming together are loaded once
-#define PSPDISP_UI_WLAN_NOTIFICATION_ID "pspdisp-wlan" // ID of the notifications of the WLAN events, a new one replaces the previous one
 
 typedef struct PSPdispUI PSPdispUI;
 
@@ -394,21 +393,7 @@ void pspdisp_ui_watch(PSPdispUI *ui, const char *path, bool directory) {
 }
 
 /**
- * @brief Send a notification of a WLAN event, as the balloons of the old desktop app.
- *
- * @param ui The app.
- * @param title The title of the notification.
- * @param body The text of the notification.
- */
-void pspdisp_ui_notify_wlan_event(PSPdispUI *ui, const char *title, const char *body) {
-	GNotification *notification = g_notification_new(title);
-	g_notification_set_body(notification, body);
-	g_application_send_notification(G_APPLICATION(ui->app), PSPDISP_UI_WLAN_NOTIFICATION_ID, notification);
-	g_object_unref(notification);
-}
-
-/**
- * @brief Take a status of the daemon, tell its WLAN events, and show it, called about every second while the daemon runs, and when it starts or stops.
+ * @brief Take a status of the daemon and show it, called about every second while the daemon runs, and when it starts or stops.
  *
  * When the PSP asks to open the menu of PSPdisp (the `OpenMenu` action of a control file), the window is shown.
  *
@@ -417,29 +402,12 @@ void pspdisp_ui_notify_wlan_event(PSPdispUI *ui, const char *title, const char *
  */
 void pspdisp_ui_on_daemon_status(const PSPdispStatus *status, PSPdispUI *ui) {
 	PSPdispStatus previous = ui->status;
-	bool was_running = ui->running;
 
 	ui->running = status != NULL;
 	ui->status = status != NULL ? *status : (PSPdispStatus) {};
 
-	if (ui->status_read) {
-		bool wlan_started = ui->running && ui->status.wlan && !(was_running && previous.wlan);
-		bool connected = ui->running && ui->status.connected && ui->status.connected_wlan && !(was_running && previous.connected && previous.connected_wlan);
-		bool disconnected = was_running && previous.connected && previous.connected_wlan && !(ui->running && ui->status.connected && ui->status.connected_wlan);
-
-		if (wlan_started && ui->settings.notify_server_started) {
-			char *body = g_strdup_printf("Listening on port %u, set this computer as the host on the PSP.", ui->status.wlan_port);
-			pspdisp_ui_notify_wlan_event(ui, "PSPdisp WLAN server started", body);
-			g_free(body);
-		}
-		if (connected && ui->settings.notify_connected)
-			pspdisp_ui_notify_wlan_event(ui, "PSP connected", ui->status.connected_via);
-		if (disconnected && ui->settings.notify_disconnected)
-			pspdisp_ui_notify_wlan_event(ui, "PSP disconnected", "The connection to the PSP over WLAN ended.");
-
-		if (ui->running && ui->status.open_menu_requests > previous.open_menu_requests && ui->window != NULL)
-			gtk_window_present(ui->window);
-	}
+	if (ui->status_read && ui->running && ui->status.open_menu_requests > previous.open_menu_requests && ui->window != NULL)
+		gtk_window_present(ui->window);
 	ui->status_read = true;
 
 	for (guint i = 0; i < ui->status_refreshers->len; i++) {

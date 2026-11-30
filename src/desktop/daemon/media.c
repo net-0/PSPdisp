@@ -9,7 +9,7 @@
 /*
  * The media the daemon sends to the PSP: the frames of the virtual display and the chunks of the desktop sound.
  *
- * The display and the audio connectors call the handlers below on their own threads, and the session takes the media on the thread serving the PSP (USB or WLAN), so everything here is guarded.
+ * The display and the audio connectors call the handlers below on their own threads, and the session takes the media on the thread serving the PSP, so everything here is guarded.
  */
 
 #pragma once

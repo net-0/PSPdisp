@@ -175,8 +175,8 @@ int oskDrawKeyboard(char* inputText, char* inputDescription, char* outputText, u
     graphicSwitchBuffers();
   }
 
-  // Restore CPU speed
-  powerSetClockSpeedByCurrentMode();
+  // Restore the configured CPU speed
+  powerSetClockSpeed(configUsbClockSpeed);
 
   int result = -1;
 

@@ -17,7 +17,7 @@ bool l_runAudioThread; // true while the audiothread should be executet
 SceUID l_playbackThreadId; // Id of the playback thread
 bool l_lastFrameContainedAudio; // Got new audio data with the last frame?
 unsigned int l_lastFrameSampleRate;
-unsigned int l_currentSampleRate = 0; // Initially 0, will be set to the default rate for the mode
+unsigned int l_currentSampleRate = 0; // Initially 0, set to the default rate when the audio starts
 unsigned int l_currentChunkSize = AUDIO_CHUNK_SIZE; // Will be set on audio reset
 
 
@@ -31,7 +31,7 @@ unsigned int l_currentChunkSize = AUDIO_CHUNK_SIZE; // Will be set on audio rese
 void audioInit()
 {
   if (l_currentSampleRate == 0)
-    l_currentSampleRate = ((g_comMode == COM_MODE_USB) ? AUDIO_SAMPLE_RATE_USB : AUDIO_SAMPLE_RATE_WLAN);
+    l_currentSampleRate = AUDIO_DEFAULT_SAMPLE_RATE;
 
   if ((l_currentChunkSize != 2240) && (l_currentChunkSize != 2688))
   {

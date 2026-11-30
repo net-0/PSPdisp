@@ -58,13 +58,13 @@ include $(PSP_SRC_DIR)/usb/Makefile
 
 # Flags for the app:
 # - _PSP_FW_VERSION, the firmware the headers of PSPSDK target, 3.71 as the old app
-# - the version of the app, which its main menu and the menu of the PSP show
+# - the version of the app, which its menu and the menu of the PSP show
 PSP_APP_CPPFLAGS := $(PSP_CPPFLAGS) -D_PSP_FW_VERSION=371 -DPSPDISP_VERSION='"$(VERSION)"'
 # A PRX started as a user program (prxspecs gives its start files)
 PSP_APP_LDFLAGS  := $(PSP_LDFLAGS) -specs=$(PSPSDK)/lib/prxspecs
 # The libraries
 PSP_APP_LDLIBS   := -lpspaudio -lpng -lz -lintrafont -lpspusb -lpspgum -lpspgu -lm -lpsppower -lpspjpeg -lpsputility -lpspkubridge -lpsprtc -ljpeg \
-	-lpspdisplay -lpspge -lpspctrl -lpspnet -lpspnet_apctl
+	-lpspdisplay -lpspge -lpspctrl
 
 ALL += $(PSP_GAME_DIR)/EBOOT.PBP
 
