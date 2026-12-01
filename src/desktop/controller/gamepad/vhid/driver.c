@@ -7,7 +7,7 @@
  *****************************************************/
 
 /*
- * HID minidriver (UMDF 2) of the PSPdisp virtual gamepad, based on Microsoft's `hid/vhidmini2` sample.
+ * HID minidriver (UMDF 2) of the PSPdisp virtual gamepad, following the design of Microsoft's `hid/vhidmini2` sample.
  *
  * Windows loads it in Session 0, inside its UMDF host process, under its HID class driver: `mshidumdf.sys` (Microsoft's) passes it the requests of the HID class (the `IOCTL_HID_*` of `hidport.h`).
  * It's the DualShock 4 of the virtual gamepad plugged by USB (see `protocol.h` and `../ds4.c`):

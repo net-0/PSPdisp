@@ -5,7 +5,7 @@
 ; Copyright © 2026 Arthur Neto
 ;
 ; Installs the IddCx driver (pspdisp-iddcx.dll, see driver.cpp) on a root device (Root\PSPdispIddCx), a display adapter with no monitor,
-; whose monitor the display connector of the daemon connects (see ../iddcx.c). Based on the INF of Microsoft's IndirectDisplay sample.
+; whose monitor the display connector of the daemon connects (see ../iddcx.c). Its settings follow the INF of Microsoft's IndirectDisplay sample.
 ; On Windows, `make` builds the package in build/iddcx/ (see iddcx.mk, it needs MSVC and the WDK): the driver, this INF and its catalog (pspdisp-iddcx.cat),
 ; signed with the self-signed certificate of the desktop, in build/winsign/ (pspdisp-winsign.cer, with its key in pspdisp-winsign.pfx, which must not be shared, see ../../../winsign.mk).
 ; To install it, from an administrator PowerShell, in build/ (devcon creates the root device, which pnputil can't):
