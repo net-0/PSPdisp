@@ -278,10 +278,8 @@ void drawCaption(menuProperties* menuProperty, int selectionIndex)
     intraFontSetStyle(sansSerifLarge, 1.0f, color, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, 0);
     intraFontSetStyle(sansSerifSmall, 1.0f, color, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, 0);
 
-	intraFontSetEncoding(sansSerifSmall, INTRAFONT_STRING_UTF8);
-
     intraFontPrint(sansSerifLarge,  10, 20, "PSPdisp");
-    intraFontPrint(sansSerifSmall, 100, 20, PSPDISP_VERSION " \xC2\xA9 2008 - 2015 JJS");
+    intraFontPrint(sansSerifSmall, 100, 20, PSPDISP_VERSION);
   }
   else
   {
