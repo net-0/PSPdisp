@@ -5,7 +5,7 @@
 ; Copyright © 2026 Arthur Neto
 ;
 ; Installs the virtual HID gamepad driver (pspdisp-vhid.dll, see driver.c) on a root device (Root\PSPdispVhid), under Microsoft's HID class driver for UMDF (mshidumdf.sys),
-; whose state the virtual gamepad of the daemon writes (see ../vhid.c). Based on the INF of Microsoft's vhidmini2 sample (UMDF 2).
+; whose state the virtual gamepad of the daemon writes (see ../vhid.c). Its settings follow the INF of Microsoft's vhidmini2 sample (UMDF 2).
 ; On Windows, `make` builds the package in build/vhid/ (see vhid.mk, it needs MSVC and the WDK): the driver, this INF and its catalog (pspdisp-vhid.cat),
 ; signed with the self-signed certificate of the desktop, in build/winsign/ (pspdisp-winsign.cer, with its key in pspdisp-winsign.pfx, which must not be shared, see ../../../winsign.mk).
 ; To install it, from an administrator PowerShell, in build/ (devcon creates the root device, which pnputil can't):

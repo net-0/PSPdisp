@@ -7,7 +7,7 @@
  *****************************************************/
 
 /*
- * Indirect display driver (UMDF 2 with IddCx) of the PSPdisp virtual display, based on `iddcx_virtual_monitor.basic_example.c`.
+ * Indirect display driver (UMDF 2 with IddCx) of the PSPdisp virtual display.
  *
  * Windows loads it in Session 0, inside its UMDF host process, so the display connector (`../iddcx.c`) talks to it through IOCTLs (see `protocol.h`):
  *   IOCTL_PSPDISP_IDDCX_CONNECT    -> IddCxMonitorCreate + IddCxMonitorArrival, with the EDID of the connector
@@ -789,7 +789,7 @@ NTSTATUS ConnectMonitor(DEVICE_CONTEXT *ctx, WDFREQUEST request) {
 	attr.EvtCleanupCallback = EvtMonitorCleanup;
 
 	info.Size = sizeof(info);
-	info.MonitorType = DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HDMI; // As the example and Microsoft's sample, any connector type works for a virtual sink
+	info.MonitorType = DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HDMI; // As in Microsoft's IndirectDisplay sample, any connector type works for a virtual sink
 	info.ConnectorIndex = 0;
 	info.MonitorDescription.Size = sizeof(info.MonitorDescription);
 	info.MonitorDescription.Type = IDDCX_MONITOR_DESCRIPTION_TYPE_EDID;
