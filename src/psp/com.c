@@ -22,83 +22,6 @@ PSPdispComSettingsResponse l_response __attribute__((aligned(64)));
 
 
 /*
-  readData
-  ---------------------------------------------------
-  Read data from the USB.
-  ---------------------------------------------------
-  Returns the number of bytes read, < 0 on error.
-*/
-int readData(void* buffer, int length)
-{
-  int result = pspdisp_usb_read(buffer, length) ? length : -1;
-
-  // Pause a bit on error
-  if (result < 0)
-    sceKernelDelayThread(1000 * 200);
-
-  return result;
-}
-
-
-
-/*
-  readDataLarge
-  ---------------------------------------------------
-  Read data from the USB until all requested data
-  is received.
-  ---------------------------------------------------
-  Returns true on success.
-*/
-bool readDataLarge(void* buffer, int length)
-{
-  if (length == 0)
-    return true;
-
-  int bufferPosition = 0;
-  int bytesToRead = 0;
-  int len;
-  unsigned char* charBuffer = buffer;
-
-  while (bufferPosition < length)
-  {
-    bytesToRead = (length - bufferPosition);
-    if (bytesToRead > 0)
-    {
-      len = readData(&charBuffer[bufferPosition], bytesToRead);
-
-      if (len < 0)
-      {
-        // Reading error
-        return false;
-      }
-
-      bufferPosition += len;
-    }
-  }
-
-  return true;
-}
-
-
-
-
-/*
-  writeData
-  ---------------------------------------------------
-  Write data to the USB.
-  ---------------------------------------------------
-  Returns bytes written or an error code.
-*/
-int writeData(void* buffer, int length)
-{
-  return pspdisp_usb_write(buffer, length) ? length : -1;
-}
-
-
-
-
-
-/*
   waitForDataSize
   ---------------------------------------------------
   Waits till the PC sends the size of the next
@@ -109,16 +32,11 @@ int writeData(void* buffer, int length)
 bool readFrameInformation(PSPdispComFrameHeader* frameHeader)
 {
   memset(frameHeader, 0, sizeof(PSPdispComFrameHeader));
-  int len = readData(frameHeader, sizeof(PSPdispComFrameHeader));
 
-  if (len == sizeof(PSPdispComFrameHeader))
-  {
-    if (frameHeader->magic == PSPDISP_COM_HEADER_MAGIC)
-    {
-      return true;
-    }
-  }
+  if (pspdisp_usb_read(frameHeader, sizeof(PSPdispComFrameHeader)) && (frameHeader->magic == PSPDISP_COM_HEADER_MAGIC))
+    return true;
 
+  // Pause a bit, e.g. while the PSP isn't plugged, as the read fails at once
   sceKernelDelayThread(200 * 1000);
   return false;
 }
@@ -140,7 +58,7 @@ bool readFrame(PSPdispComFrameHeader* frameHeader, unsigned char* soundData, PSP
   const u32 audioFrameSize = ((frameHeader->flags & PSPDISP_COM_FLAG_AUDIO_CHUNK_2240) ? PSPDISP_COM_AUDIO_CHUNK_2240_SIZE : PSPDISP_COM_AUDIO_CHUNK_2688_SIZE);
   const u32 audioDataSize = ((frameHeader->flags & PSPDISP_COM_FLAG_CONTAINS_AUDIO_DATA) ? audioFrameSize : 0);
 
-  if (!readDataLarge(g_comImageReceiveBuffer, frameHeader->image_size + audioDataSize + frameHeader->settings_size))
+  if (!pspdisp_usb_read(g_comImageReceiveBuffer, frameHeader->image_size + audioDataSize + frameHeader->settings_size))
     return false;
 
   if (audioDataSize > 0)
@@ -226,7 +144,7 @@ bool sendResponse()
 
   sceKernelDcacheWritebackInvalidateAll();
 
-  bool result = (writeData(&l_response, sizeof(PSPdispComSettingsResponse)) == sizeof(PSPdispComSettingsResponse));
+  bool result = pspdisp_usb_write(&l_response, sizeof(PSPdispComSettingsResponse));
 
   if (g_comUpdateSettings)
   {
@@ -288,4 +206,38 @@ void comLoop()
 
     sceDisplayWaitVblankStart();
   }
+}
+
+
+
+
+
+/*
+  comDrawWaitingForDataMessage
+  ---------------------------------------------------
+  Display the "Waiting for data..." overlay.
+  ---------------------------------------------------
+*/
+void comDrawWaitingForDataMessage(bool enteringPowerSaveMode, bool clearScreen, bool forceDrawing)
+{
+  if (g_menuActive && !forceDrawing)
+    return;
+
+  if (clearScreen)
+    graphicClearScreen(0);
+  else
+    graphicRedrawLastFrame();
+
+  graphicStartDrawing();
+
+  intraFontSetStyle(sansSerifLarge, 1.0f, COLOR_WHITE, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
+  intraFontPrint(sansSerifLarge, 240, 125, "Waiting for data...");
+
+  if (enteringPowerSaveMode)
+  {
+    intraFontSetStyle(sansSerifSmall, 1.0f, COLOR_WHITE, COLOR_BLACK, TEXT_ANGLE_HORIZONTAL, INTRAFONT_ALIGN_CENTER);
+    intraFontPrint(sansSerifSmall, 240, 200, "Entering power save mode in 10 seconds.");
+  }
+
+  graphicFinishDrawing(true);
 }

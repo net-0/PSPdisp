@@ -22,7 +22,7 @@
 #include "osk.h"
 #include "graphic.h"
 #include "menu.h"
-#include "usb.h"
+#include "com.h"
 #include "compress.h"
 #include "msgdlg.h"
 #include "kernel/kernel.h"
@@ -37,7 +37,6 @@
 #include "msgdlg.c"
 #include "osk.c"
 #include "power.c"
-#include "usb.c"
 #include "utils.c"
 
 
@@ -164,8 +163,24 @@ void enterComLoop()
   // Switch to the configured clock speed
   powerSetClockSpeed(configUsbClockSpeed);
 
-  // ** Enter the USB mode
-  usbEnterLoop();
+  // Load the USB driver and connect to the desktop, with the product ID of the "USB driver" set in the menu
+  const u32 productId = (configUsbMode == 0) ? PSPDISP_USB_PRODUCT_ID_TYPE_B : PSPDISP_USB_PRODUCT_ID_TYPE_C;
+  if ((utilsLoadStartModule("usb.prx") < 0) || !pspdisp_usb_connect(productId))
+  {
+    // Draw the error message, then the app quits
+    msgShowError("Could not start the USB driver.\n\nPlease disable all USB related plugins and try again.", false, false);
+  }
+  else
+  {
+    comDrawWaitingForDataMessage(false, false, false);
+
+    // Stream until "Quit" is chosen in the menu, with the power save idle thread running
+    powerStartIdleThread();
+    comLoop();
+    powerTermIdleThread();
+
+    pspdisp_usb_disconnect();
+  }
 
   // Reset the cpu clock
   powerSetDefaultClockSpeed();
@@ -222,13 +237,13 @@ void menuThread(SceSize args, void *argp)
           // Probably the usb cable is still plugged in and blocking, just kill the usb connection
           if (i == 20)
           {
-            usbDeactivate();
+            pspdisp_usb_disconnect();
           }
         }
       }
       else
       {
-        usbDrawWaitingForDataMessage(false, false, true);
+        comDrawWaitingForDataMessage(false, false, true);
 
         // Read in buttons, so that already pressed buttons can be
         // ignored for remote controlling
