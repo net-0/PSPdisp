@@ -5,9 +5,9 @@
 # The folder of this file, absolute (and not ending with /), as the paths in an included Makefile are relative to where make runs
 USB_SRC_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
-# The firmware the headers of PSPSDK target (its default, 6.00), and the USB bus driver it calls
+# The firmware the headers of PSPSDK target (its default, 6.00), and the USB drivers it calls: the bus driver, and the one starting and activating the drivers
 USB_CPPFLAGS := $(PSP_CPPFLAGS) -D_PSP_FW_VERSION=600
-USB_LDLIBS   := -lpspusbbus_driver $(PSP_MODULE_LDLIBS)
+USB_LDLIBS   := -lpspusbbus_driver -lpspusb_driver $(PSP_MODULE_LDLIBS)
 
 # The stubs of the functions the app calls in the module, which it links (named after their library in exports.exp)
 USB_STUBS := $(PSP_BIN_DIR)/PSPdispUSB.S

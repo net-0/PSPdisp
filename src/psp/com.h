@@ -37,10 +37,9 @@ bool g_comForceScreenUpdate;
 
 bool readFrameInformation(PSPdispComFrameHeader* frameHeader);
 void comLoop();
-int readData(void* buffer, int length);
-bool readDataLarge(void* buffer, int length);
 bool readFrame(PSPdispComFrameHeader* frameHeader, unsigned char* soundData, PSPdispComSettingsReceived* settingsData);
 bool sendResponse();
+void comDrawWaitingForDataMessage(bool enteringPowerSaveMode, bool clearScreen, bool forceDrawing);
 
 
 #endif
