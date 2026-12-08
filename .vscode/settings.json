@@ -1,0 +1,12 @@
+{
+	// The settings for the "clangd" extension
+	"C_Cpp.intelliSenseEngine": "disabled", // We aint going to use Microsoft's "C/C++" extension
+	"clangd.onConfigChanged": "restart", // Restart without asking
+	"clangd.onConfigChangedForceEnable": true, // Needed for clangd 12+
+
+	// The settings for the "Makefile Tools" extension
+	"makefile.compileCommandsPath": "${workspaceFolder}/build/compile_commands.json", // written where clangd finds them (build/ of a parent folder of the file)
+	"makefile.configureOnOpen": true,
+	"makefile.configureOnEdit": true,
+	"makefile.configureAfterCommand": true
+}

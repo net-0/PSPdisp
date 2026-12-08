@@ -1,0 +1,10 @@
+{
+	"recommendations": [
+		"llvm-vs-code-extensions.vscode-clangd", // "clangd" extension to provide language support for C
+		"ms-vscode.makefile-tools", // Microsoft's "Makefile Tools" extension, to provide the "compile_commands.json" for clangd
+		"editorconfig.editorconfig" // "EditorConfig" extension to apply .editorconfig
+	],
+	"unwantedRecommendations": [
+		"ms-vscode.cpptools" // We are going to use "clangd" instead
+	]
+}

@@ -10,3 +10,12 @@ CompileFlags:
 # The doc comments are Doxygen (`@brief`, `@param`, `@return`), shown as such on hover instead of as plain text
 Documentation:
   CommentFormat: Doxygen
+
+---
+# The PSP code: parsed for the MIPS CPU of the PSP (psp-gcc's target, "psp", isn't one clang knows), without the headers of the desktop, which the ones of the PSP reach through #include_next
+If:
+  PathMatch: [src/psp/.*, build/psp/.*]
+CompileFlags:
+  Add:
+    - --target=mipsel-unknown-elf
+    - -nostdlibinc
