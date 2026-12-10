@@ -39,3 +39,6 @@ typedef enum: u8 {
 	PSPDISP_USBBUS_CLASS_APPLICATION_SPECIFIC = 0xFE, // (interface only) Application specific
 	PSPDISP_USBBUS_CLASS_VENDOR_SPECIFIC      = 0xFF, // (both) Vendor specific
 } PSPdispUSBBUSClass;
+
+const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_SUBCLASS_NONE = 0x00; // No subclass defined
+const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_PROTOCOL_NONE = 0x00; // No protocol defined
