@@ -103,7 +103,7 @@ const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_BULK_ONLY             = 0x50
 const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_UAS                   = 0x62; // USB Attached SCSI (UAS), for several commands at once but with separate endpoints for commands, status and data
 const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_VENDOR                = 0xFF; // Vendor specific
 
-const u8 PSPDISP_USBBUS_CLASS_HUB_SUBCLASS_NONE                 = 0x00; // None, no subclass was ever define for the USB hub class
+const u8 PSPDISP_USBBUS_CLASS_HUB_SUBCLASS_NONE                 = 0x00; // None, no subclass was ever defined for the USB hub class
 const u8 PSPDISP_USBBUS_CLASS_HUB_PROTOCOL_FULL_SPEED           = 0x00; // USB 1.1 hub, up to 1.5 MB/s of bandwidth
 const u8 PSPDISP_USBBUS_CLASS_HUB_PROTOCOL_HIGH_SPEED_SINGLE_TT = 0x01; // USB 2.0, up to 60 MB/s of bandwidth, with one Transaction Translator (TT) for the whole hub (slow devices share, and therefore compete, for the same TT)
 const u8 PSPDISP_USBBUS_CLASS_HUB_PROTOCOL_HIGH_SPEED_MULTI_TT  = 0x02; // USB 2.0, up to 60 MB/s of bandwidth, with multiple Transaction Translators (TT), one TT per port (slow devices have their own TT, therefore, they don't compete for the same TT)
