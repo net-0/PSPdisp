@@ -82,3 +82,9 @@ const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_MOUSE = 0x02; // 3-byte boot mouse re
 
 const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_SUBCLASS_PTP = 0x00; // The only subclass available, Picture Transfer Protocol (PTP)
 const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_PROTOCOL_PTP = 0x00; // The only protocol available, Picture Transfer Protocol (PTP)
+
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_SUBCLASS_PRINTER = 0x01; // The only subclass available
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_UNIDIRECTIONAL = 0x01; // Bulk OUT only, the host only sends print data
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_BIDIRECTIONAL  = 0x02; // Bulk IN and OUT, the host sends print data and receive printer's status (paper, ink, ...)
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_IEEE12844      = 0x03; // IEEE 1284.4, bidirectional with several logical channels, allowing a printer to print and scan at the same time
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_IPP            = 0x04; // IPP over USB, HTTP over the bulk endpoints, intended for driverless printers
