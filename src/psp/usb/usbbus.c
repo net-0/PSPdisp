@@ -88,3 +88,17 @@ const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_UNIDIRECTIONAL = 0x01; // Bulk OU
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_BIDIRECTIONAL  = 0x02; // Bulk IN and OUT, the host sends print data and receive printer's status (paper, ink, ...)
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_IEEE12844      = 0x03; // IEEE 1284.4, bidirectional with several logical channels, allowing a printer to print and scan at the same time
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_IPP            = 0x04; // IPP over USB, HTTP over the bulk endpoints, intended for driverless printers
+
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_SCSI_NOT_REPORTED     = 0x00; // None on theory, but many early devices use this subclass while using the SCSI, prefer the subclass 0x06 (official SCSI subclass) instead
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_RBC                   = 0x01; // Reduced Block Commands (RBC), a smaller SCSI command set for simple block devices
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_MMC5                  = 0x02; // MMC-5 (ATAPI), the command set for optical drives (CD, DVD, Blu-ray)
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_UFI                   = 0x04; // USB Floppy Interface (UFI), for floppy drives
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_SCSI                  = 0x06; // Full SCSI command set, used by almost every flash drive, disk and card reader
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_LSDFS                 = 0x07; // Lockable Storage Devices (LSD FS), for storage that can be locked with a password
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_IEEE1667              = 0x08; // IEEE 1667, for storage that requires authentication (certificates, passwords, silos, ...)
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_SUBCLASS_VENDOR                = 0xFF; // Vendor specific
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_CBI_WITH_INTERRUPT    = 0x00; // Control/Bulk/Interrupt (CBI), for commands over control, data over bulk and status over interrupt
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_CBI_WITHOUT_INTERRUPT = 0x01; // Control/Bulk/Interrupt (CBI), for commands over control and data over bulk (status is a command)
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_BULK_ONLY             = 0x50; // Command, data and status all over bulk, one command at a time
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_UAS                   = 0x62; // USB Attached SCSI (UAS), for several commands at once but with separate endpoints for commands, status and data
+const u8 PSPDISP_USBBUS_CLASS_MASS_STORAGE_PROTOCOL_VENDOR                = 0xFF; // Vendor specific
