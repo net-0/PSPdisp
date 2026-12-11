@@ -79,3 +79,6 @@ const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_BOOT = 0x01; // The device supports t
 const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_NONE = 0x00; // No boot format, used with the 'none' (0x00) subclass
 const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_KEYBOARD = 0x01; // 8-byte boot keyboard report
 const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_MOUSE = 0x02; // 3-byte boot mouse report
+
+const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_SUBCLASS_PTP = 0x00; // The only subclass available, Picture Transfer Protocol (PTP)
+const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_PROTOCOL_PTP = 0x00; // The only protocol available, Picture Transfer Protocol (PTP)
