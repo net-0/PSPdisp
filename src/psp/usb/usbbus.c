@@ -74,16 +74,16 @@ const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_EEM                = 0x07; // Simpler
 const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_EXTERNAL           = 0xFE; // The command set is given by a functional descriptor
 const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_VENDOR             = 0xFF; // Vendor specific
 
-const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_NONE = 0x00; // None, the device only uses its own report format, descibed by its report descriptor
-const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_BOOT = 0x01; // The device supports the fixed boot format, so a BIOS or UEFI can use it
-const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_NONE = 0x00; // No boot format, used with the 'none' (0x00) subclass
+const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_NONE     = 0x00; // None, the device only uses its own report format, descibed by its report descriptor
+const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_BOOT     = 0x01; // The device supports the fixed boot format, so a BIOS or UEFI can use it
+const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_NONE     = 0x00; // No boot format, used with the 'none' (0x00) subclass
 const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_KEYBOARD = 0x01; // 8-byte boot keyboard report
-const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_MOUSE = 0x02; // 3-byte boot mouse report
+const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_MOUSE    = 0x02; // 3-byte boot mouse report
 
 const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_SUBCLASS_PTP = 0x00; // The only subclass available, Picture Transfer Protocol (PTP)
 const u8 PSPDISP_USBBUS_CLASS_STILL_IMAGE_PROTOCOL_PTP = 0x00; // The only protocol available, Picture Transfer Protocol (PTP)
 
-const u8 PSPDISP_USBBUS_CLASS_PRINTER_SUBCLASS_PRINTER = 0x01; // The only subclass available
+const u8 PSPDISP_USBBUS_CLASS_PRINTER_SUBCLASS_PRINTER        = 0x01; // The only subclass available
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_UNIDIRECTIONAL = 0x01; // Bulk OUT only, the host only sends print data
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_BIDIRECTIONAL  = 0x02; // Bulk IN and OUT, the host sends print data and receive printer's status (paper, ink, ...)
 const u8 PSPDISP_USBBUS_CLASS_PRINTER_PROTOCOL_IEEE12844      = 0x03; // IEEE 1284.4, bidirectional with several logical channels, allowing a printer to print and scan at the same time
