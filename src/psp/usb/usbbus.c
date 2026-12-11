@@ -73,3 +73,9 @@ const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_ATTIACDMA          = 0x06; // AT TIA 
 const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_EEM                = 0x07; // Simpler Ethernet frames, intended to be used with the EEM sub-class
 const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_EXTERNAL           = 0xFE; // The command set is given by a functional descriptor
 const u8 PSPDISP_USBBUS_CLASS_CDC_PROTOCOL_VENDOR             = 0xFF; // Vendor specific
+
+const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_NONE = 0x00; // None, the device only uses its own report format, descibed by its report descriptor
+const u8 PSPDISP_USBBUS_CLASS_HID_SUBCLASS_BOOT = 0x01; // The device supports the fixed boot format, so a BIOS or UEFI can use it
+const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_NONE = 0x00; // No boot format, used with the 'none' (0x00) subclass
+const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_KEYBOARD = 0x01; // 8-byte boot keyboard report
+const u8 PSPDISP_USBBUS_CLASS_HID_PROTOCOL_MOUSE = 0x02; // 3-byte boot mouse report
