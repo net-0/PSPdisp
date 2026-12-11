@@ -40,8 +40,8 @@ typedef enum: u8 {
 	PSPDISP_USBBUS_CLASS_VENDOR_SPECIFIC      = 0xFF, // (both) Vendor specific
 } PSPdispUSBBUSClass;
 
-const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_SUBCLASS_NONE = 0x00; // No subclass defined
-const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_PROTOCOL_NONE = 0x00; // No protocol defined
+const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'per interface' class
+const u8 PSPDISP_USBBUS_CLASS_PER_INTERFACE_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'per interface' class
 
 const u8 PSPDISP_USBBUS_CLASS_AUDIO_SUBCLASS_CONTROL        = 0x01; // One per audio function (interface or device). Its descriptors describe how the audio flow. The host sets volume and mute through requests to it
 const u8 PSPDISP_USBBUS_CLASS_AUDIO_SUBCLASS_STREAMING      = 0x02; // One per stream (playback or capture) over isochronous endpoint. Alt 0 has no endpoint (no bandwidth reserved), and alt 1+ have the endpoint and the formats (in class-specific descriptors)
