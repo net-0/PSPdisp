@@ -139,3 +139,8 @@ const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_STREAMING = 0x02; // Carries the fr
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_INTERFACE_COLLECTION = 0x03; // Subclass in the Interface Association Descriptor (IAD) that groups the control and streaming interfaces into one function
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC11 = 0x00; // USB Video Class (UVC) 1.0 (2003) and 1.1 (2005), supporting streaming formats like uncompressed YUY2/NV12, MJPEG, DV, etc...
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC15 = 0x01; // USB Video Class (UVC) 1.5 (2012), supporting streaming formats of UVC 1.1, H.264 and VP8, also adds encoding units so the host can control the encoder
+
+const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_CONTROL = 0x01; // One per AV function, with endpoint 0, describes and controls the function's parts (audio and video)
+const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_VIDEO = 0x02; // AV data video streaming, carries the frames on an isochronous or bulk endpoint
+const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_AUDIO = 0x03; // AV audio streaming, carries the frames on an isochronous endpoint
+const u8 PSPDISP_USBBUS_CLASS_AVDC_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'Audio/Video Device Class' class
