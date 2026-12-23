@@ -144,3 +144,8 @@ const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_CONTROL = 0x01; // One per AV functi
 const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_VIDEO = 0x02; // AV data video streaming, carries the frames on an isochronous or bulk endpoint
 const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_AUDIO = 0x03; // AV audio streaming, carries the frames on an isochronous endpoint
 const u8 PSPDISP_USBBUS_CLASS_AVDC_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'Audio/Video Device Class' class
+
+const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_MANAGED = 0x00; // MCTP endpoint, it's either the management controller (the BMC) or a device it manages (GPU, network card, SSD)
+const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_HOST = 0x01; // Host interface, with MCTP endpoint, it's a bridge between software on the host OS and the management side
+const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_1 = 0x01; // MCTP 1.x (latest is 1.4.0 on 2026)
+const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_2 = 0x02; // MCTP 2.x (newer, no version finished yet)
