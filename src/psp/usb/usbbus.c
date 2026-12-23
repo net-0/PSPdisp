@@ -152,3 +152,13 @@ const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_2 = 0x02; // MCTP 2.x (newer, no ver
 
 const u8 PSPDISP_USBBUS_CLASS_I3C_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'I3C' class
 const u8 PSPDISP_USBBUS_CLASS_I3C_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'I3C' class
+
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF = 0x01; // RF controller, a radio the host drives itself
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA = 0x02; // Wire adapter, part of wireless USB
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_BLUETOOTH = 0x01; // Bluetooth adapter, controlled with HCI commands
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_UWB = 0x02; // UWB radio control, used by wireless USB
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_RNDIS = 0x03; // Microsoft's remote NDIS network devices (Android's USB tethering uses it)
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_BLUETOOH_AMP = 0x04; // Wi-Fi radio of Bluetooth 3.0 "High Speed"
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_HWA = 0x01; // Host wire adapter, makes the host a wireless USB host
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_DWA = 0x02; // Device wire adapter, a device that allow wired USB devices to connect over wireless USB
+const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_DWAI = 0x01; // Device wire adapter isochronous, a device that allow wired USB devices to connect over wireless USB using isochronous traffic
