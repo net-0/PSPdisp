@@ -20,21 +20,16 @@ typedef enum: u8 {
 	PSPDISP_USBBUS_CLASS_AUDIO                = 0x01, // (interface only) Audio interface
 	PSPDISP_USBBUS_CLASS_CDC                  = 0x02, // (both) Communications (CDC control)
 	PSPDISP_USBBUS_CLASS_HID                  = 0x03, // (interface only) Human Interface Device (HID)
-	PSPDISP_USBBUS_CLASS_PID                  = 0x05, // (interface only) Physical Interface Device
 	PSPDISP_USBBUS_CLASS_STILL_IMAGE          = 0x06, // (interface only) Still Imaging
 	PSPDISP_USBBUS_CLASS_PRINTER              = 0x07, // (interface only) Printer
 	PSPDISP_USBBUS_CLASS_MASS_STORAGE         = 0x08, // (interface only) Mass storage
 	PSPDISP_USBBUS_CLASS_HUB                  = 0x09, // (device only) Hub device
 	PSPDISP_USBBUS_CLASS_CDC_DATA             = 0x0A, // (interface only) CDC data
 	PSPDISP_USBBUS_CLASS_CSCID                = 0x0B, // (interface only) Chip/Smart Card Interface Device
-	PSPDISP_USBBUS_CLASS_CONTENT_SECURITY     = 0x0D, // (interface only) Content Security
 	PSPDISP_USBBUS_CLASS_VIDEO                = 0x0E, // (interface only) Video Device
-	PSPDISP_USBBUS_CLASS_PHDC                 = 0x0F, // (interface only) Personal Healthcare Device Class (PHDC)
-	PSPDISP_USBBUS_CLASS_AVDC                 = 0x10, // (interface only) Audio/Video Device Class
 	PSPDISP_USBBUS_CLASS_BDP                  = 0x13, // (interface only) USB Bulk Display Protocol
 	PSPDISP_USBBUS_CLASS_MCTP                 = 0x14, // (interface only) MCTP over USB
 	PSPDISP_USBBUS_CLASS_I3C                  = 0x3C, // (interface only) I3C
-	PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER  = 0xE0, // (interface only) Wireless controller
 	PSPDISP_USBBUS_CLASS_MISCELLANEOUS        = 0xEF, // (both) Miscellaneous device
 	PSPDISP_USBBUS_CLASS_APPLICATION_SPECIFIC = 0xFE, // (interface only) Application specific
 	PSPDISP_USBBUS_CLASS_VENDOR_SPECIFIC      = 0xFF, // (both) Vendor specific
@@ -131,19 +126,11 @@ const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_CCID = 0x00;   // Chip/Smart Card I
 const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_A = 0x01; // Integrated Circuit(s) Card Device (ICCD) version A, for USB devices where the chip is built in, therefore there's no card to insert
 const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_B = 0x02; // Integrated Circuit(s) Card Device (ICCD) version B, for USB devices where the chip is built in, therefore there's no card to insert
 
-const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'Content Security' class
-const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'Content Security' class
-
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_CONTROL = 0x01;              // One per camera, with endpoint 0 and an optiona interrupt IN
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_STREAMING = 0x02;            // Carries the frames, on an isochronous or bulk endpoint
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_INTERFACE_COLLECTION = 0x03; // Subclass in the Interface Association Descriptor (IAD) that groups the control and streaming interfaces into one function
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC11 = 0x00;                // USB Video Class (UVC) 1.0 (2003) and 1.1 (2005), supporting streaming formats like uncompressed YUY2/NV12, MJPEG, DV, etc...
 const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC15 = 0x01;                // USB Video Class (UVC) 1.5 (2012), supporting streaming formats of UVC 1.1, H.264 and VP8, also adds encoding units so the host can control the encoder
-
-const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_CONTROL = 0x01; // One per AV function, with endpoint 0, describes and controls the function's parts (audio and video)
-const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_VIDEO = 0x02;   // AV data video streaming, carries the frames on an isochronous or bulk endpoint
-const u8 PSPDISP_USBBUS_CLASS_AVDC_SUBCLASS_AUDIO = 0x03;   // AV audio streaming, carries the frames on an isochronous endpoint
-const u8 PSPDISP_USBBUS_CLASS_AVDC_PROTOCOL_NONE = 0x00;    // None, no protocol was ever defined for the 'Audio/Video Device Class' class
 
 const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_MANAGED = 0x00; // MCTP endpoint, it's either the management controller (the BMC) or a device it manages (GPU, network card, SSD)
 const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_HOST = 0x01;    // Host interface, with MCTP endpoint, it's a bridge between software on the host OS and the management side
@@ -152,13 +139,3 @@ const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_2 = 0x02;       // MCTP 2.x (newer, 
 
 const u8 PSPDISP_USBBUS_CLASS_I3C_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'I3C' class
 const u8 PSPDISP_USBBUS_CLASS_I3C_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'I3C' class
-
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF = 0x01;                       // RF controller, a radio the host drives itself
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA = 0x02;                       // Wire adapter, part of wireless USB
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_BLUETOOTH = 0x01;    // Bluetooth adapter, controlled with HCI commands
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_UWB = 0x02;          // UWB radio control, used by wireless USB
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_RNDIS = 0x03;        // Microsoft's remote NDIS network devices (Android's USB tethering uses it)
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_RF_PROTOCOL_BLUETOOH_AMP = 0x04; // Wi-Fi radio of Bluetooth 3.0 "High Speed"
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_HWA = 0x01;          // Host wire adapter, makes the host a wireless USB host
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_DWA = 0x02;          // Device wire adapter, a device that allow wired USB devices to connect over wireless USB
-const u8 PSPDISP_USBBUS_CLASS_WIRELESS_CONTROLLER_SUBCLASS_WA_PROTOCOL_DWAI = 0x01;         // Device wire adapter isochronous, a device that allow wired USB devices to connect over wireless USB using isochronous traffic
