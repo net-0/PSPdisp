@@ -149,3 +149,6 @@ const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_MANAGED = 0x00; // MCTP endpoint, it
 const u8 PSPDISP_USBBUS_CLASS_MCTP_SUBCLASS_HOST = 0x01; // Host interface, with MCTP endpoint, it's a bridge between software on the host OS and the management side
 const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_1 = 0x01; // MCTP 1.x (latest is 1.4.0 on 2026)
 const u8 PSPDISP_USBBUS_CLASS_MCTP_PROTOCOL_2 = 0x02; // MCTP 2.x (newer, no version finished yet)
+
+const u8 PSPDISP_USBBUS_CLASS_I3C_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'I3C' class
+const u8 PSPDISP_USBBUS_CLASS_I3C_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'I3C' class
