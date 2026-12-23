@@ -130,3 +130,6 @@ const u8 PSPDISP_USBBUS_CLASS_CSCID_SUBCLASS_NONE = 0x00; // None, no subclass w
 const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_CCID = 0x00; // Chip/Smart Card Interface Device (CCID), a card reader with removable card
 const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_A = 0x01; // Integrated Circuit(s) Card Device (ICCD) version A, for USB devices where the chip is built in, therefore there's no card to insert
 const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_B = 0x02; // Integrated Circuit(s) Card Device (ICCD) version B, for USB devices where the chip is built in, therefore there's no card to insert
+
+const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'per interface' class
+const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'per interface' class
