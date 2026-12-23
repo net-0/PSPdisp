@@ -125,3 +125,8 @@ const u8 PSPDISP_USBBUS_CLASS_CDC_DATA_PROTOCOL_CAPI20 = 0x93;      // Common IS
 const u8 PSPDISP_USBBUS_CLASS_CDC_DATA_PROTOCOL_HOST = 0xFD;        // Placeholder, used to mark the host's part of a protocol stack, a protocol that the host's driver runs
 const u8 PSPDISP_USBBUS_CLASS_CDC_DATA_PROTOCOL_DESCRIPTORS = 0xFE; // Hand the description of to the communications interface's descriptors, when it can't be defined in a single byte
 const u8 PSPDISP_USBBUS_CLASS_CDC_DATA_PROTOCOL_VENDOR = 0xFF;      // Vendor specific
+
+const u8 PSPDISP_USBBUS_CLASS_CSCID_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the CSCID class
+const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_CCID = 0x00; // Chip/Smart Card Interface Device (CCID), a card reader with removable card
+const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_A = 0x01; // Integrated Circuit(s) Card Device (ICCD) version A, for USB devices where the chip is built in, therefore there's no card to insert
+const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_B = 0x02; // Integrated Circuit(s) Card Device (ICCD) version B, for USB devices where the chip is built in, therefore there's no card to insert
