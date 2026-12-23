@@ -133,3 +133,9 @@ const u8 PSPDISP_USBBUS_CLASS_CSCID_PROTOCOL_ICCD_B = 0x02; // Integrated Circui
 
 const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_SUBCLASS_NONE = 0x00; // None, no subclass was ever defined for the 'per interface' class
 const u8 PSPDISP_USBBUS_CLASS_CONTENT_SECURITY_PROTOCOL_NONE = 0x00; // None, no protocol was ever defined for the 'per interface' class
+
+const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_CONTROL = 0x01; // One per camera, with endpoint 0 and an optiona interrupt IN
+const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_STREAMING = 0x02; // Carries the frames, on an isochronous or bulk endpoint
+const u8 PSPDISP_USBBUS_CLASS_VIDEO_SUBCLASS_INTERFACE_COLLECTION = 0x03; // Subclass in the Interface Association Descriptor (IAD) that groups the control and streaming interfaces into one function
+const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC11 = 0x00; // USB Video Class (UVC) 1.0 (2003) and 1.1 (2005), supporting streaming formats like uncompressed YUY2/NV12, MJPEG, DV, etc...
+const u8 PSPDISP_USBBUS_CLASS_VIDEO_PROTOCOL_UVC15 = 0x01; // USB Video Class (UVC) 1.5 (2012), supporting streaming formats of UVC 1.1, H.264 and VP8, also adds encoding units so the host can control the encoder
